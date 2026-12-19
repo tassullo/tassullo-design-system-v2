@@ -15972,3 +15972,17 @@ Francesco: il menu utente resta chiaro e sopra la colonna; rimettere la colonna 
 - Pubblicare la `v2.0.50`; Anagrafe e Studio: reinstallare il guscio e passare `foto` letta da Graph.
 - Roberto ha detto di aver aperto delle issue: nel repository non ce ne sono di nuove.
 
+## 2026-12-19 — v2.0.50 pubblicata
+
+Francesco: «Sì, procedi». PR #270 unita con CI verde (`9e3386e`).
+
+- Etichetta annotata `v2.0.50` su `9e3386e`, push della sola etichetta.
+- Verifica da fuori: alla `v2.0.50` rispondono 200 `registry.json` e `public/r/tassullo-app-shell.json`, con dentro `distanzaColonna`, `offcanvas` e `AvatarImage`; `shadcn view …/tassullo-app-shell#v2.0.50` risolve.
+- Non rompe: `collassa` e `foto` sono facoltativi.
+- Sessioni di Anagrafe e Studio riavviate sull'adozione. Anagrafe: la sua registrazione su Entra ID non ha `User.Read`, quindi la foto aspetta che Francesco lo aggiunga col consenso dell'amministratore; il resto va avanti. Studio: foto pronta, demo su `localhost:3000`.
+
+#### Aperti
+
+- Anagrafe e Studio: PR di adozione della `v2.0.50`, demo a Francesco prima di unire.
+- Anagrafe: `User.Read` su Entra ID, poi la foto.
+
