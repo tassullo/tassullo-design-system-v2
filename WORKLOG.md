@@ -15870,3 +15870,20 @@ Francesco: «così come sono», «CI verde procedi», poi «Sì, pubblica». Gat
 
 - Anagrafe: adottare la `v2.0.47` e riferire sulle due issue con il commit.
 - Proposte ancora aperte: #248 e #249 (Studio), #157, #141, #140 e #70.
+
+## 2026-12-19 — Sezioni richiudibili in `app-shell`, per il menu di Anagrafe
+
+Francesco: Roberto non è più soddisfatto della colonna di Anagrafe, troppo lunga; vedere se shadcn ha alternative. Ragionamento in `docs/DECISIONI.md` §107.
+
+- Contate le voci reali di Anagrafe (`Guscio.tsx` e uno screenshot di Francesco): 22 voci e 5 titoli, 27 righe. Un primo confronto disegnato a mano aveva un contatore su «Da fare» e la voce «Change set» che nello screenshot non ci sono: corretto.
+- Alternative shadcn guardate con l'MCP: `sidebar-02`, `sidebar-06`, `sidebar-09`, `navigation-menu`. Scelta di Francesco: `sidebar-02`, con l'icona sul titolo delle sezioni e mai sulle voci. Prova in due versioni nella style guide, poi tolta.
+- `blocks/app-shell.tsx`: `SezioneNav.richiudibile` e `SezioneNav.icona`; `SezioneRichiudibile` (titolo grilletto di un `Collapsible`; nel rail menu a destra); `Voci` con `rientro` (niente icona, `pl-8` sotto il testo del titolo, `pl-5` se il titolo non ha icona). Stato aperto/chiuso nel guscio: aperta la sezione della voce attiva, il resto a mano, e arrivando a una sezione chiusa a mano quella si riapre.
+- Scene: `Sezioni richiudibili`, `…, collassato` (menu aperto, dichiarato per il gate), `…, telefono`, `…, prova` (navigazione finta, cinque controlli).
+- Trovato provando: senza icone e senza rientro titoli e voci non si distinguono; le voci si rientrano anche lì.
+
+**Test.** axe sulle scene del guscio, quattro passate: 20 su 20. A mano: densità touch 48px su titoli e voci; a 375px in Chromium vero il pannello si chiude al clic su una voce e, riaperto, la sezione giusta è aperta. `npm run check` sotto.
+
+#### Aperti
+
+- Anagrafe: adottarlo con la versione nuova, passando `richiudibile` e un'icona alle cinque sezioni. Le icone delle sezioni nelle scene sono una proposta.
+
