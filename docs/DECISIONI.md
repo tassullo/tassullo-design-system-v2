@@ -4569,3 +4569,16 @@ Il blocco è nostro e compone `field` e `input-group` senza varianti: nessuna ri
 - **Non toccato**: `diffWords` attribuisce lo spazio prima di un'aggiunta alla parte comune, quindi nella colonna di sinistra resta «rasature .» con lo spazio prima del punto. È lo stesso con e senza segmentatore, ed era così da M3.9.
 
 **Le prove.** `Numeri nel testo, prova`: in `inline` e `affiancato` i `<del>` sono `2,0` e `1.250`, gli `<ins>` `9,1` e `1.400`. `Affiancato, altezza, prova`: un testo breve sotto 250px senza scorrimento; un testo lungo, affiancato e impilato in un contenitore di 384px di larghezza, alto 384px con le colonne che scorrono dentro il riquadro. `Affiancato in tabella, prova`: due confronti in una tabella, i separatori a 50 e quello della seconda riga a 45 dopo una freccia. Tutte e tre falliscono sul codice di partenza; tutte e tre verdi anche in WebKit (girate una volta, non sono scene `webkit`).
+
+## 107. Sezioni richiudibili nella colonna di `tassullo-app-shell` (richiesta di Roberto per Anagrafe, 2026-12-19)
+
+**Il problema.** La colonna di Anagrafe ha 22 voci e 5 titoli di sezione: 27 righe, tutte aperte, che non stanno sullo schermo e si scorrono male. Roberto non è più soddisfatto del menu.
+
+**Cosa si è provato.** Le forme di navigazione di shadcn: `sidebar-02` (sezioni richiudibili), `sidebar-06` (sezioni a tendina), `sidebar-09` (doppia colonna), `navigation-menu` (menu in alto). Francesco ha scelto `sidebar-02` dopo una prova con le voci vere, in due versioni: icona sul titolo delle sezioni, oppure nessuna icona. Scelta: **icona sul titolo, mai sulle voci della sezione**. Senza icone titoli e voci non si distinguevano, e le voci vanno comunque rientrate sotto il titolo.
+
+**La forma.** `SezioneNav.richiudibile` e `SezioneNav.icona`, facoltativi: un'app che non li passa non cambia. Il titolo è il grilletto di un `Collapsible` dentro la `SidebarGroup`, come in `sidebar-02`. È aperta la sola sezione della pagina in cui si è; le altre si aprono a mano e il guscio se lo ricorda. Passando a una voce di un'altra sezione, quella sezione si apre anche se era stata chiusa a mano, e quella di prima si chiude, se non era stata aperta a mano. A colonna chiusa a icone la sezione è la sua icona, che apre il menu a destra come per i gruppi. Nessun componente nuovo e nessuna variante: si compongono primitive che il guscio usa già.
+
+**Una scelta rovesciata.** Per i gruppi di voci (`figli`) il guscio tiene aperti tutti i gruppi all'apertura, perché un solo gruppo aperto sembrava «una via di mezzo». Per le sezioni richiudibili vale il contrario, apposta: aprirle tutte riporterebbe la colonna alla lunghezza di prima, che è il difetto da togliere. I gruppi restano come sono.
+
+**Prova.** Scene `Sezioni richiudibili` (scrivania, colonna chiusa con il menu aperto, telefono) e una prova di navigazione che controlla aperture e chiusure. Misurato a mano in densità touch (titoli e voci 48px) e a 375px in Chromium vero (il pannello si chiude al clic, la sezione resta ricordata).
+

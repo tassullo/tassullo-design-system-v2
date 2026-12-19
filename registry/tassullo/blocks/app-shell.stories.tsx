@@ -2,10 +2,19 @@ import { useRef, useState } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 import {
+  AwardIcon,
   BoxesIcon,
   BracesIcon,
   CalculatorIcon,
   FileTextIcon,
+  FlaskConicalIcon,
+  FolderTreeIcon,
+  LibraryIcon,
+  LifeBuoyIcon,
+  ListIcon,
+  ListTodoIcon,
+  SendIcon,
+  ShieldIcon,
   PencilIcon,
   PlusIcon,
   RefreshCwIcon,
@@ -18,6 +27,7 @@ import {
 } from 'lucide-react'
 
 import { apriCol } from '@/prove/apri'
+import { Button } from '@/registry/tassullo/ui/button'
 import {
   Card,
   CardContent,
@@ -373,6 +383,172 @@ export const SenzaIcone: Story = {
     ],
     children: <Contenuto />,
   },
+}
+
+// Le voci della colonna di Anagrafe, che aperte tutte insieme fanno 27 righe.
+const SEZIONI_RICHIUDIBILI: SezioneNav[] = [
+  { voci: [{ titolo: 'Da fare', icona: ListTodoIcon, href: '#' }] },
+  {
+    titolo: 'Riferimenti',
+    icona: LibraryIcon,
+    richiudibile: true,
+    voci: [
+      { titolo: 'Norme', href: '#' },
+      { titolo: 'Caratteristiche', href: '#' },
+      { titolo: 'Organismi notificati', href: '#' },
+    ],
+  },
+  {
+    titolo: 'Qualifica',
+    icona: FlaskConicalIcon,
+    richiudibile: true,
+    voci: [
+      { titolo: 'Materie prime', href: '#' },
+      { titolo: 'Sicurezza', href: '#' },
+      { titolo: 'Prodotti', href: '#', attiva: true },
+      { titolo: 'Kit', href: '#' },
+    ],
+  },
+  {
+    titolo: 'Classificazione',
+    icona: FolderTreeIcon,
+    richiudibile: true,
+    voci: [
+      { titolo: 'Famiglie', href: '#' },
+      { titolo: 'Articoli', href: '#' },
+      { titolo: 'Sistemi', href: '#' },
+    ],
+  },
+  {
+    titolo: 'Riconoscimenti',
+    icona: AwardIcon,
+    richiudibile: true,
+    voci: [
+      { titolo: 'Attestazioni', href: '#' },
+      { titolo: 'Gruppi e badge', href: '#' },
+      { titolo: 'Sistemi di certificazione', href: '#' },
+    ],
+  },
+  {
+    titolo: 'Distribuzione',
+    icona: SendIcon,
+    richiudibile: true,
+    voci: [
+      { titolo: 'Traduzioni', href: '#' },
+      { titolo: 'Glossario', href: '#' },
+      { titolo: 'Pubblicazioni', href: '#' },
+      { titolo: 'Listino', href: '#' },
+      { titolo: 'Documentazione', href: '#' },
+    ],
+  },
+  {
+    className: 'mt-auto',
+    voci: [
+      { titolo: 'Supporto', icona: LifeBuoyIcon, href: '#' },
+      { titolo: 'Liste valori', icona: ListIcon, href: '#' },
+      { titolo: 'Admin', icona: ShieldIcon, href: '#' },
+    ],
+  },
+]
+
+/**
+ * Sezioni richiudibili, per una colonna con molte voci. Il titolo di una
+ * sezione, con la sua icona, apre e chiude le voci; all'apertura è aperta solo
+ * la sezione della pagina in cui si è. Le voci dentro le sezioni non hanno
+ * icona. Si chiede con `richiudibile` sulla sezione.
+ *
+ * Da tastiera il titolo è un bottone: `Invio` o `Spazio` aprono e chiudono la
+ * sezione.
+ */
+export const SezioniRichiudibili: Story = {
+  name: 'Sezioni richiudibili',
+  args: { ...Predefinito.args, sezioni: SEZIONI_RICHIUDIBILI },
+}
+
+// Il grilletto si cerca dentro il contenuto della colonna: anche il menu
+// dell'utente è un `dropdown-menu-trigger`.
+/**
+ * Le sezioni richiudibili a colonna chiusa: ogni sezione è la sua icona, che
+ * apre a destra un menu con le voci. La voce della pagina in cui si è porta la
+ * spunta.
+ */
+export const SezioniRichiudibiliCollassato: Story = {
+  name: 'Sezioni richiudibili, collassato',
+  args: { ...SezioniRichiudibili.args, defaultAperta: false },
+  play: apriCol(
+    '[data-slot="sidebar-content"] [data-slot="dropdown-menu-trigger"]',
+    'dropdown-menu-content'
+  ),
+}
+
+// La navigazione è finta: una voce cliccata diventa la voce attiva, e la
+// pagina ha due collegamenti che portano a una voce di un'altra sezione, come
+// un collegamento in una tabella.
+function GuscioSezioniNavigabile() {
+  const [attiva, setAttiva] = useState('Prodotti')
+  const sezioni = SEZIONI_RICHIUDIBILI.map((sezione) => ({
+    ...sezione,
+    voci: sezione.voci.map((voce) => ({
+      ...voce,
+      href: undefined,
+      attiva: voce.titolo === attiva,
+      render: <button type="button" onClick={() => setAttiva(voce.titolo)} />,
+    })),
+  }))
+  return (
+    <AppShell applicazione="Anagrafe" sezioni={sezioni} utente={UTENTE}>
+      <div className="flex flex-col items-start gap-2 text-sm">
+        <p>Pagina: {attiva}</p>
+        <Button variant="outline" onClick={() => setAttiva('Kit')}>
+          Vai a Kit
+        </Button>
+        <Button variant="outline" onClick={() => setAttiva('Norme')}>
+          Vai a Norme
+        </Button>
+      </div>
+    </AppShell>
+  )
+}
+
+/**
+ * Le sezioni seguono la pagina. Passando a una voce di un'altra sezione, la
+ * sezione di prima si chiude, a meno che non la si sia aperta a mano. Una
+ * sezione chiusa a mano si riapre quando si arriva a una sua pagina da un
+ * collegamento.
+ */
+export const SezioniRichiudibiliProva: Story = {
+  name: 'Sezioni richiudibili, prova',
+  args: SezioniRichiudibili.args,
+  render: () => <GuscioSezioniNavigabile />,
+  play: async ({ canvasElement }) => {
+    const c = within(canvasElement)
+    const voce = (nome: string) => c.queryByRole('button', { name: nome })
+    // All'apertura: aperta Qualifica, chiusa Riferimenti.
+    await waitFor(() => expect(voce('Prodotti')).not.toBeNull())
+    expect(voce('Norme')).toBeNull()
+    // Si apre Riferimenti e si va su Norme: Qualifica, aperta perché era la
+    // sezione della pagina, si chiude.
+    await userEvent.click(c.getByRole('button', { name: 'Riferimenti' }))
+    await userEvent.click(await c.findByRole('button', { name: 'Norme' }))
+    await waitFor(() => expect(voce('Prodotti')).toBeNull())
+    // Chiusa a mano la sezione della pagina, resta chiusa.
+    await userEvent.click(c.getByRole('button', { name: 'Riferimenti' }))
+    await waitFor(() => expect(voce('Norme')).toBeNull())
+    // Un collegamento della pagina porta in Qualifica: si apre.
+    await userEvent.click(c.getByRole('button', { name: 'Vai a Kit' }))
+    await waitFor(() => expect(voce('Kit')).not.toBeNull())
+    expect(voce('Norme')).toBeNull()
+    // E Riferimenti, chiusa a mano prima, si riapre arrivando su Norme.
+    await userEvent.click(c.getByRole('button', { name: 'Vai a Norme' }))
+    await waitFor(() => expect(voce('Norme')).not.toBeNull())
+  },
+}
+
+/** Le sezioni richiudibili sul telefono, nel pannello laterale. */
+export const SezioniRichiudibiliTelefono: Story = {
+  name: 'Sezioni richiudibili, telefono',
+  globals: { viewport: { value: 'telefono', isRotated: false } },
+  args: SezioniRichiudibili.args,
 }
 
 /**

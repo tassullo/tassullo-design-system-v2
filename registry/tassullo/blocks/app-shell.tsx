@@ -207,6 +207,22 @@ export type SezioneNav = {
   titolo?: string
   voci: VoceNav[]
   /**
+   * Il titolo della sezione apre e chiude le sue voci, nella forma del blocco
+   * `sidebar-02`: per una colonna con molte voci, che aperte tutte insieme non
+   * stanno sullo schermo. Vuole il `titolo`.
+   *
+   * All'apertura è aperta la sola sezione che contiene la voce attiva; le
+   * altre si aprono e si chiudono a mano, e il guscio se lo ricorda. Quando si
+   * arriva a una pagina di un'altra sezione, quella sezione si apre.
+   *
+   * Le voci di una sezione richiudibile non mostrano l'icona: l'icona sta sul
+   * titolo. A colonna chiusa a icone la sezione è la sua icona, che apre un
+   * menu a destra con le voci.
+   */
+  richiudibile?: boolean
+  /** L'icona del titolo di una sezione richiudibile. */
+  icona?: Icona
+  /**
    * Passata alla `SidebarGroup`. Serve per una cosa sola: `mt-auto`, che
    * ancora una sezione — tipicamente `Admin` — al fondo della colonna,
    * sopra il piede. `SidebarContent` è già `flex flex-col`: non serve altro.
@@ -410,7 +426,23 @@ type GruppiChiusi = {
   cambia: (titolo: string, aperto: boolean) => void
 }
 
-function Voci({ voci, rail, gruppi }: { voci: VoceNav[]; rail: boolean; gruppi: GruppiChiusi }) {
+function Voci({
+  voci,
+  rail,
+  gruppi,
+  rientro,
+}: {
+  voci: VoceNav[]
+  rail: boolean
+  gruppi: GruppiChiusi
+  /**
+   * Le voci stanno dentro una sezione richiudibile: niente icona, e rientrate
+   * sotto il nome della sezione — sotto il testo se la sezione ha l'icona,
+   * appena spostate se non ce l'ha. Senza rientro titoli e voci non si
+   * distinguono.
+   */
+  rientro?: "icona" | "testo"
+}) {
   const { isMobile, setOpenMobile } = useSidebar()
   // Sul telefono la colonna è un pannello che copre la pagina: dopo un clic
   // di navigazione si chiude, o la pagina nuova resterebbe sotto. Una voce
@@ -429,11 +461,12 @@ function Voci({ voci, rail, gruppi }: { voci: VoceNav[]; rail: boolean; gruppi: 
   return (
     <SidebarMenu>
       {voci.map((voce) => {
-        const Icona = voce.icona
+        const Icona = rientro ? undefined : voce.icona
         const comuni = {
           isActive: voce.attiva,
           "aria-disabled": voce.disabilitata || undefined,
           tooltip: suggerimento(voce.titolo),
+          className: rientro === "icona" ? "pl-8" : rientro === "testo" ? "pl-5" : undefined,
         }
 
         if (voce.figli && voce.figli.length > 0 && rail) {
@@ -536,10 +569,12 @@ function Navigazione({
   sezioni,
   collassa,
   gruppi,
+  sezioniAperte,
 }: {
   sezioni: SezioneNav[]
   collassa: "icona" | "fuori"
   gruppi: GruppiChiusi
+  sezioniAperte: SezioniAperte
 }) {
   const { isMobile, state } = useSidebar()
   // Il rail c'è solo a colonna chiusa a icone e sulla scrivania: sotto la
@@ -547,7 +582,17 @@ function Navigazione({
   const rail = collassa === "icona" && !isMobile && state === "collapsed"
   return (
     <>
-      {sezioni.map((sezione, i) => (
+      {sezioni.map((sezione, i) =>
+        sezione.richiudibile && sezione.titolo ? (
+          <SezioneRichiudibile
+            key={sezione.titolo}
+            sezione={sezione}
+            titolo={sezione.titolo}
+            rail={rail}
+            gruppi={gruppi}
+            sezioniAperte={sezioniAperte}
+          />
+        ) : (
         <SidebarGroup key={sezione.titolo ?? i} className={sezione.className}>
           {/*
            * Nel rail l'etichetta non sparisce: diventa trasparente e risale di
@@ -563,8 +608,114 @@ function Navigazione({
           ) : null}
           <Voci voci={sezione.voci} rail={rail} gruppi={gruppi} />
         </SidebarGroup>
-      ))}
+        )
+      )}
     </>
+  )
+}
+
+/** Quali sezioni richiudibili sono aperte, e come cambiarlo. Lo tiene il guscio. */
+type SezioniAperte = {
+  aperta: (titolo: string) => boolean
+  cambia: (titolo: string, aperta: boolean) => void
+}
+
+/** La sezione che contiene la voce attiva, fra quelle richiudibili. */
+function sezioneAttiva(sezioni: SezioneNav[]): string | undefined {
+  return sezioni.find(
+    (s) => s.richiudibile && s.voci.some((v) => v.attiva || v.figli?.some((f) => f.attiva))
+  )?.titolo
+}
+
+/**
+ * Una sezione richiudibile. A colonna aperta, e sul telefono, il titolo apre
+ * e chiude le voci, come in `sidebar-02`. A colonna chiusa a icone resta
+ * l'icona della sezione, che apre un menu a destra con le sue voci, nella
+ * stessa forma del menu di un gruppo: il nome in cima, la voce attiva con la
+ * spunta.
+ */
+function SezioneRichiudibile({
+  sezione,
+  titolo,
+  rail,
+  gruppi,
+  sezioniAperte,
+}: {
+  sezione: SezioneNav
+  titolo: string
+  rail: boolean
+  gruppi: GruppiChiusi
+  sezioniAperte: SezioniAperte
+}) {
+  const { isMobile } = useSidebar()
+  const Icona = sezione.icona
+  const contieneAttiva = sezione.voci.some((v) => v.attiva || v.figli?.some((f) => f.attiva))
+
+  if (rail) {
+    return (
+      <SidebarGroup className={cn("py-0", sezione.className)}>
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                render={
+                  <SidebarMenuButton
+                    isActive={contieneAttiva}
+                    tooltip={isMobile ? undefined : titolo}
+                    className="data-open:bg-sidebar-accent data-open:text-sidebar-accent-foreground"
+                  />
+                }
+              >
+                {Icona ? <Icona /> : null}
+                <span>{titolo}</span>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent side="right" align="start" sideOffset={4} className="w-56">
+                <DropdownMenuGroup>
+                  <DropdownMenuLabel>{titolo}</DropdownMenuLabel>
+                </DropdownMenuGroup>
+                <DropdownMenuSeparator />
+                {sezione.voci.flatMap((voce) =>
+                  voce.figli && voce.figli.length > 0 ? voce.figli : [voce]
+                ).map((voce) => (
+                  <DropdownMenuItem
+                    key={voce.titolo}
+                    render={voce.render ?? (voce.href ? <a href={voce.href} /> : undefined)}
+                    disabled={voce.disabilitata}
+                    aria-current={voce.attiva ? "page" : undefined}
+                    className={cn(voce.attiva && "font-medium")}
+                  >
+                    <span className="truncate">{voce.titolo}</span>
+                    {voce.attiva ? <CheckIcon className="ml-auto" /> : null}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </SidebarMenuItem>
+        </SidebarMenu>
+      </SidebarGroup>
+    )
+  }
+
+  return (
+    <Collapsible
+      open={sezioniAperte.aperta(titolo)}
+      onOpenChange={(aperta) => sezioniAperte.cambia(titolo, aperta)}
+      className={cn("group/collapsible", sezione.className)}
+    >
+      <SidebarGroup className="py-0">
+        <SidebarGroupLabel
+          render={<CollapsibleTrigger />}
+          className="gap-2 text-sm text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+        >
+          {Icona ? <Icona /> : null}
+          {titolo}
+          <ChevronRightIcon className="ml-auto transition-transform duration-200 group-data-open/collapsible:rotate-90" />
+        </SidebarGroupLabel>
+        <CollapsibleContent>
+          <Voci voci={sezione.voci} rail={false} gruppi={gruppi} rientro={Icona ? "icona" : "testo"} />
+        </CollapsibleContent>
+      </SidebarGroup>
+    </Collapsible>
   )
 }
 
@@ -771,6 +922,30 @@ export function AppShell({
    */
   const [chiusi, setChiusi] = useState<ReadonlySet<string>>(() => new Set())
   const [colonna, setColonna] = useState<HTMLElement | null>(null)
+  /*
+   * Le sezioni richiudibili aperte o chiuse a mano; le altre seguono la voce
+   * attiva, cioè è aperta la sola sezione della pagina in cui si è. Quando
+   * la pagina passa a un'altra sezione, quella sezione torna a seguire la
+   * voce attiva e si apre anche se era stata chiusa a mano. Lo stato sta qui
+   * per la stessa ragione dei gruppi: la sezione si smonta nel rail e nel
+   * pannello del telefono.
+   */
+  const attivaOra = sezioneAttiva(sezioni)
+  const [aMano, setAMano] = useState<ReadonlyMap<string, boolean>>(() => new Map())
+  const [attivaPrima, setAttivaPrima] = useState(attivaOra)
+  if (attivaPrima !== attivaOra) {
+    setAttivaPrima(attivaOra)
+    if (attivaOra && aMano.has(attivaOra)) {
+      const dopo = new Map(aMano)
+      dopo.delete(attivaOra)
+      setAMano(dopo)
+    }
+  }
+  const sezioniAperte: SezioniAperte = {
+    aperta: (titolo) => aMano.get(titolo) ?? titolo === attivaOra,
+    cambia: (titolo, aperta) =>
+      setAMano((prima) => new Map(prima).set(titolo, aperta)),
+  }
   const gruppi: GruppiChiusi = {
     chiusi,
     cambia: (titolo, aperto) =>
@@ -805,7 +980,12 @@ export function AppShell({
               {contesto}
             </SidebarHeader>
             <SidebarContent>
-              <Navigazione sezioni={sezioni} collassa={collassa} gruppi={gruppi} />
+              <Navigazione
+                sezioni={sezioni}
+                collassa={collassa}
+                gruppi={gruppi}
+                sezioniAperte={sezioniAperte}
+              />
             </SidebarContent>
             {utente ? (
               <SidebarFooter>
