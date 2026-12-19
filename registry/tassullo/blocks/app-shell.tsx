@@ -278,11 +278,16 @@ function Marchio() {
 /*
  * A colonna chiusa, quello che compare accanto a un'icona — il nome di una
  * voce o il menu di una sezione — ha il colore della colonna e ne sta
- * staccato di 4px: l'icona è a 8px dal bordo della colonna, quindi 12px.
+ * staccato di 4px in tutte e due le densità. La distanza si conta dall'icona,
+ * che nel rail è larga `--spacing` × 8 dentro una colonna larga `--spacing` × 12:
+ * dal bordo dell'icona a quello della colonna c'è un quarto della sua larghezza
+ * (8px in normale, 12px in touch), più i 4px di stacco.
  * Il nome ha la misura e il peso del titolo nel menu di una sezione, così
  * voci singole e sezioni si leggono uguali; la freccia del tooltip si toglie.
  */
-const DISTANZA_RAIL = 12
+const STACCO_RAIL = 4
+const distanzaRail = ({ anchor }: { anchor: { width: number } }) =>
+  anchor.width / 4 + STACCO_RAIL
 const RIQUADRO_RAIL = "bg-sidebar text-sidebar-foreground shadow-lg ring-1 ring-sidebar-border"
 const TITOLO_RAIL = "text-sm font-semibold text-sidebar-accent-foreground"
 
@@ -296,7 +301,7 @@ function nomeNelRail(titolo: string, isMobile: boolean) {
   if (isMobile) return undefined
   return {
     children: titolo,
-    sideOffset: DISTANZA_RAIL,
+    sideOffset: distanzaRail,
     className: cn(RIQUADRO_RAIL, TITOLO_RAIL, "px-2 *:last:hidden"),
   }
 }
@@ -563,7 +568,7 @@ function SezioneRichiudibile({
               <DropdownMenuContent
                 side="right"
                 align="start"
-                sideOffset={DISTANZA_RAIL}
+                sideOffset={distanzaRail}
                 className={cn("w-56", RIQUADRO_RAIL)}
               >
                 <DropdownMenuGroup>

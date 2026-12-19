@@ -15931,3 +15931,16 @@ Francesco: «Sì, unisci», poi passare alla versione nuova e adottarla in Anagr
 
 - Anagrafe e Studio: PR di adozione della `v2.0.48` e resoconto delle prove.
 
+## 2026-12-19 — #267: in touch il nome a colonna chiusa toccava la colonna
+
+Proposta di Studio, trovata provando la `v2.0.48`. Francesco: «Sì, correggi».
+
+- Causa: `DISTANZA_RAIL = 12` contava l'icona a 8px dal bordo; in touch è a 12px, quindi stacco 0.
+- `blocks/app-shell.tsx`: `distanzaRail({ anchor })` = larghezza dell'icona / 4 + `STACCO_RAIL` (4), per tooltip e menu. Nessuna prop.
+
+**Test.** Misurato in Chromium e WebKit a 1440px, `deviceScaleFactor` 1, scena «Collassato»: colonna 48/72, icona 8–40/12–60, stacco 4px per nome e menu in normale e in touch. `npm run check` sotto.
+
+#### Aperti
+
+- Pubblicare la `v2.0.49` col consenso di Francesco; commento di adozione sulla #267 (reinstallare `tassullo-app-shell`, non rompe).
+

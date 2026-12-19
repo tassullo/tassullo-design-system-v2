@@ -4602,3 +4602,5 @@ Il blocco è nostro e compone `field` e `input-group` senza varianti: nessuna ri
 
 **Comportamento misurato** in Chromium vero, chiaro e scuro: si apre al passaggio e si chiude allontanandosi; attraversando i 4px fino a una voce resta aperto; aperto con un clic resta aperto finché non si clicca fuori (è Base UI); `Invio` lo apre col fuoco sulla prima voce, `Esc` lo chiude e rimette il fuoco sull'icona. Sul telefono non c'è rail: nessun tooltip e nessun menu montati.
 
+**Correzione, proposta #267 (Studio, stesso giorno).** In densità touch nome e menu toccavano la colonna: la distanza era fissa a 12px, cioè gli 8px fra icona e bordo della colonna in densità normale più lo stacco. In touch l'icona sta a 12px dal bordo (colonna 72, icona 48). Ora la distanza è una funzione di `sideOffset` di Base UI che la ricava dalla larghezza dell'icona: nel rail l'icona è `--spacing` × 8 e la colonna `--spacing` × 12, quindi dal bordo dell'icona a quello della colonna c'è un quarto della larghezza dell'icona, più 4px. Misurato in Chromium e WebKit a 1440px: stacco di 4px per nome e menu, in normale e in touch.
+
