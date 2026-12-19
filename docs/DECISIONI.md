@@ -4582,3 +4582,13 @@ Il blocco è nostro e compone `field` e `input-group` senza varianti: nessuna ri
 
 **Prova.** Scene `Sezioni richiudibili` (scrivania, colonna chiusa con il menu aperto, telefono) e una prova di navigazione che controlla aperture e chiusure. Misurato a mano in densità touch (titoli e voci 48px) e a 375px in Chromium vero (il pannello si chiude al clic, la sezione resta ricordata).
 
+## 108. `tassullo-app-shell` solo a sezioni: tolti i gruppi con sottovoci e la colonna che sparisce (Francesco, 2026-12-19)
+
+**Perché.** Con le sezioni richiudibili (§107) le scene del guscio mostravano tre forme di navigazione, e due non le usa nessuno. Letto il codice delle app: Studio ha una sezione senza titolo e il gruppo in fondo, Anagrafe sezioni con titolo; nessuna delle due passa `figli` o `collassa`. Officina non usa il v2 (dipende ancora da `@tassullo/theme` del v1). Francesco: togliere anche le funzioni, non solo le scene.
+
+**Cosa si è tolto.** `VoceNav.figli` e il tipo `SottoVoceNav` (il gruppo che si apriva sotto la voce, forma di `sidebar-07`, e il suo menu a colonna chiusa, dalla proposta #50); la prop `collassa` (`"fuori"` faceva sparire la colonna invece di ridurla a icone). La colonna chiusa è sempre la fila di icone. Il menu a destra a colonna chiusa resta, per le sezioni richiudibili.
+
+**Cosa cambia per le app.** Niente per Studio e Anagrafe. Un'app che passasse `figli` o `collassa` non compilerebbe più: oggi nessuna. Se un giorno un'app avrà bisogno di un sottolivello o di una colonna senza icone, si propone di nuovo.
+
+**Scene.** «Predefinito», «Collassato» e «Telefono» mostrano la forma a sezioni; tolte «Collassato, menu di un gruppo» e «Senza Icone»; la prova del telefono ora controlla voce, voce di sezione, marchio, titolo di sezione e voce spenta. Le pagine modello (lista, scheda, prodotti) usano le sezioni richiudibili.
+

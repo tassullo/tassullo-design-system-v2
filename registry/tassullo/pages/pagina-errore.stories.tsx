@@ -98,7 +98,7 @@ function AzioneDiProva({ etichetta, icona: Icona }: { etichetta: string; icona: 
  */
 export const NonTrovata: Story = {
   render: () => (
-    <AppShell applicazione="Anagrafe" collassa="icona" utente={UTENTE_CORRENTE} sezioni={SEZIONI_NAV}>
+    <AppShell applicazione="Anagrafe" utente={UTENTE_CORRENTE} sezioni={SEZIONI_NAV}>
       <PaginaErrore
         variante="404"
         azione={<AzioneDiProva etichetta="Torna a Prodotti" icona={HomeIcon} />}
@@ -115,7 +115,7 @@ export const NonTrovata: Story = {
  */
 export const AccessoNegato: Story = {
   render: () => (
-    <AppShell applicazione="Anagrafe" collassa="icona" utente={UTENTE_CORRENTE} sezioni={SEZIONI_NAV}>
+    <AppShell applicazione="Anagrafe" utente={UTENTE_CORRENTE} sezioni={SEZIONI_NAV}>
       <PaginaErrore
         variante="accesso-negato"
         azione={<AzioneDiProva etichetta="Torna alla home" icona={HomeIcon} />}

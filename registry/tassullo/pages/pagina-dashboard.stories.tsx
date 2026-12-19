@@ -420,7 +420,7 @@ function Guscio({
   faccia?: 'auto' | 'larga' | 'stretta'
 }) {
   return (
-    <AppShell applicazione="Anagrafe" collassa="icona" utente={UTENTE} sezioni={SEZIONI}>
+    <AppShell applicazione="Anagrafe" utente={UTENTE} sezioni={SEZIONI}>
       <Dashboard stato={stato} faccia={faccia} />
     </AppShell>
   )
@@ -460,7 +460,7 @@ export const Errore: Story = {
  */
 export const SenzaAttivitaNeAvvisi: Story = {
   render: () => (
-    <AppShell applicazione="Anagrafe" collassa="icona" utente={UTENTE} sezioni={SEZIONI}>
+    <AppShell applicazione="Anagrafe" utente={UTENTE} sezioni={SEZIONI}>
       <PaginaDashboard
         percorso={[{ titolo: 'Dashboard' }]}
         indicatori={INDICATORI}

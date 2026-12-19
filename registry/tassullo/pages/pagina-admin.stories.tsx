@@ -235,7 +235,7 @@ function Guscio({
   const [utenti, setUtenti] = useState(UTENTI_INIZIALI)
 
   return (
-    <AppShell applicazione="Anagrafe" collassa="icona" utente={UTENTE_CORRENTE} sezioni={SEZIONI_NAV}>
+    <AppShell applicazione="Anagrafe" utente={UTENTE_CORRENTE} sezioni={SEZIONI_NAV}>
       <PaginaAdmin
         percorso={[{ titolo: 'Amministrazione' }]}
         azioni={soloLettura ? undefined : []}

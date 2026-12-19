@@ -118,7 +118,7 @@ function Guscio({
   return (
     <AppShell
       applicazione="Anagrafe"
-      collassa="icona"
+     
       contenuto="riempie"
       utente={UTENTE}
       sezioni={sezioni(nuove(richieste))}

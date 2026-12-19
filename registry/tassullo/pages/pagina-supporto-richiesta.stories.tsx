@@ -104,7 +104,7 @@ function Guscio({
   ...props
 }: Partial<PaginaSupportoRichiestaProps> & { richiesta?: RichiestaScheda }) {
   return (
-    <AppShell applicazione="Anagrafe" collassa="icona" utente={UTENTE} sezioni={SEZIONI}>
+    <AppShell applicazione="Anagrafe" utente={UTENTE} sezioni={SEZIONI}>
       <PaginaSupportoRichiesta
         richiesta={richiesta}
         percorsoLista={{ titolo: 'Supporto', href: '#' }}

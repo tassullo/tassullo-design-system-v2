@@ -109,17 +109,13 @@ type Story = StoryObj<typeof meta>
 
 const SEZIONI: SezioneNav[] = [
   {
+    titolo: 'Riferimenti',
+    icona: BookOpenIcon,
+    richiudibile: true,
     voci: [
-      {
-        titolo: 'Riferimenti',
-        icona: BookOpenIcon,
-        attiva: true,
-        figli: [
-          { titolo: 'Norme', href: '#', attiva: true },
-          { titolo: 'Caratteristiche', href: '#' },
-          { titolo: 'Organismi notificati', href: '#' },
-        ],
-      },
+      { titolo: 'Norme', href: '#', attiva: true },
+      { titolo: 'Caratteristiche', href: '#' },
+      { titolo: 'Organismi notificati', href: '#' },
     ],
   },
 ]
@@ -357,7 +353,7 @@ function Scheda({ stato, confrontabile = false }: { stato?: 'pronto' | 'caricame
 
 function Guscio({ stato, confrontabile }: { stato?: 'pronto' | 'caricamento' | 'errore'; confrontabile?: boolean }) {
   return (
-    <AppShell applicazione="Anagrafe" collassa="icona" utente={UTENTE} sezioni={SEZIONI}>
+    <AppShell applicazione="Anagrafe" utente={UTENTE} sezioni={SEZIONI}>
       <Scheda stato={stato} confrontabile={confrontabile} />
     </AppShell>
   )
