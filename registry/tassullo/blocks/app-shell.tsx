@@ -91,7 +91,7 @@ import { createPortal } from "react-dom"
 import { CheckIcon, ChevronRightIcon, ChevronsUpDownIcon } from "lucide-react"
 
 import { cn } from "cn"
-import { Avatar, AvatarFallback } from "@/registry/tassullo/ui/avatar"
+import { Avatar, AvatarFallback, AvatarImage } from "@/registry/tassullo/ui/avatar"
 import {
   Collapsible,
   CollapsibleContent,
@@ -154,6 +154,9 @@ const LARGHEZZE = {
   "--sidebar-width-icon": "calc(var(--spacing) * 12)",
 } as CSSProperties
 
+/** Come si chiude la colonna: a icone, o del tutto. */
+type Collassa = "icona" | "fuori"
+
 /** Un'icona Lucide, o qualunque componente che accetti una `className`. */
 type Icona = ComponentType<{ className?: string }>
 
@@ -162,7 +165,9 @@ export type VoceNav = {
   /**
    * Obbligatoria **di fatto** per le voci fuori da una sezione richiudibile:
    * a colonna chiusa a icone resta solo lei. Dentro una sezione richiudibile
-   * non si mostra, e a colonna chiusa resta l'icona della sezione.
+   * non si mostra, e a colonna chiusa resta l'icona della sezione. Un'app
+   * senza icone passa `collassa="fuori"` al guscio, e chiusa la colonna
+   * sparisce invece di ridursi a una fila di quadrati vuoti.
    */
   icona?: Icona
   href?: string
@@ -233,6 +238,17 @@ export type UtenteShell = {
   ruolo?: string
   /** Le iniziali dell'avatar. Se mancano, si ricavano da nome e cognome. */
   iniziali?: string
+  /**
+   * La foto del profilo Microsoft dell'utente: **l'app la passa sempre**, e le
+   * iniziali restano solo per chi una foto non ce l'ha. Il guscio non può
+   * leggerla da sé, perché non ha l'accesso dell'utente: l'app la legge da
+   * Microsoft Graph (`/me/photo/$value`) con lo stesso accesso con cui lo
+   * autentica e la passa qui come indirizzo, per esempio con
+   * `URL.createObjectURL` sulla risposta. Se Graph risponde 404 l'utente non
+   * ha una foto: non si passa niente. Finché la foto si carica si vedono le
+   * iniziali.
+   */
+  foto?: string
 }
 
 /** Nome e cognome, o il solo nome se il cognome non c'è. */
@@ -288,6 +304,15 @@ function Marchio() {
 const STACCO_RAIL = 4
 const distanzaRail = ({ anchor }: { anchor: { width: number } }) =>
   anchor.width / 4 + STACCO_RAIL
+/*
+ * Il menu dell'utente si apre di lato anche a colonna aperta. Lì il bottone è
+ * alto `--spacing` × 12 e sta a `--spacing` × 2 dal bordo interno della
+ * colonna: un sesto della sua altezza, più il bordo di 1px della colonna e lo
+ * stesso stacco. (A colonna chiusa l'icona è più stretta della colonna e il
+ * bordo rientra già nel quarto.)
+ */
+const distanzaColonna = ({ anchor }: { anchor: { height: number } }) =>
+  anchor.height / 6 + 1 + STACCO_RAIL
 const RIQUADRO_RAIL = "bg-sidebar text-sidebar-foreground shadow-lg ring-1 ring-sidebar-border"
 const TITOLO_RAIL = "text-sm font-semibold text-sidebar-accent-foreground"
 
@@ -335,8 +360,17 @@ function Testata({ applicazione, render }: { applicazione: string; render?: Reac
 }
 
 /** Il piede: l'utente e le sue opzioni. Collassato resta il solo avatar. */
-function Utente({ utente, azioni }: { utente: UtenteShell; azioni?: ReactNode }) {
-  const { isMobile } = useSidebar()
+function Utente({
+  utente,
+  azioni,
+  collassa,
+}: {
+  utente: UtenteShell
+  azioni?: ReactNode
+  collassa: Collassa
+}) {
+  const { isMobile, state } = useSidebar()
+  const rail = collassa === "icona" && !isMobile && state === "collapsed"
   const iniziali = utente.iniziali ?? inizialiDa(utente)
   const nome = nomeCompleto(utente)
   return (
@@ -353,6 +387,7 @@ function Utente({ utente, azioni }: { utente: UtenteShell; azioni?: ReactNode })
             }
           >
             <Avatar className="size-8">
+              {utente.foto ? <AvatarImage src={utente.foto} alt="" /> : null}
               <AvatarFallback className="bg-sidebar-primary text-sidebar-primary-foreground">
                 {iniziali}
               </AvatarFallback>
@@ -382,23 +417,32 @@ function Utente({ utente, azioni }: { utente: UtenteShell; azioni?: ReactNode })
            * larghezza massima, lo decide questa riga. È il pattern che shadcn
            * scrive nel proprio `sidebar-07`.
            */}
+          {/*
+           * Del colore della colonna e staccato dal suo bordo, come il menu di
+           * una sezione a colonna chiusa. Le voci le passa l'app: stanno in un
+           * involucro senza ingombro (`contents`) che prende la modalità scura
+           * del tema, così voci, gruppi a scelta, separatori e voci
+           * distruttive si colorano da sé e restano leggibili sul fondo scuro.
+           */}
           <DropdownMenuContent
             side={isMobile ? "bottom" : "right"}
             align="end"
-            sideOffset={4}
-            className="w-56"
+            sideOffset={isMobile ? 4 : rail ? distanzaRail : distanzaColonna}
+            className={cn("w-56", RIQUADRO_RAIL)}
           >
-            <DropdownMenuGroup>
-              <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">
-                {utente.email ?? nome}
-              </DropdownMenuLabel>
-            </DropdownMenuGroup>
-            {azioni ? (
-              <>
-                <DropdownMenuSeparator />
-                {azioni}
-              </>
-            ) : null}
+            <div className="dark contents">
+              <DropdownMenuGroup>
+                <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">
+                  {utente.email ?? nome}
+                </DropdownMenuLabel>
+              </DropdownMenuGroup>
+              {azioni ? (
+                <>
+                  <DropdownMenuSeparator />
+                  {azioni}
+                </>
+              ) : null}
+            </div>
           </DropdownMenuContent>
         </DropdownMenu>
       </SidebarMenuItem>
@@ -464,14 +508,16 @@ function Voci({
 function Navigazione({
   sezioni,
   sezioniAperte,
+  collassa,
 }: {
   sezioni: SezioneNav[]
   sezioniAperte: SezioniAperte
+  collassa: Collassa
 }) {
   const { isMobile, state } = useSidebar()
   // Il rail c'è solo a colonna chiusa a icone e sulla scrivania: sotto la
   // soglia mobile la colonna è un pannello a scomparsa, sempre intera.
-  const rail = !isMobile && state === "collapsed"
+  const rail = collassa === "icona" && !isMobile && state === "collapsed"
   return (
     <>
       {sezioni.map((sezione, i) =>
@@ -731,6 +777,15 @@ export type AppShellProps = {
    * `tassullo-page-header`), che rende dentro la fascia attraverso un portale.
    * Una forma sola, per tutte le pagine di tutte le app.
    */
+  /**
+   * Come si chiude la colonna sulla scrivania. `icona`, il predefinito, la
+   * riduce alla fila delle icone, e vuole che le voci fuori dalle sezioni
+   * richiudibili **abbiano** un'icona. `fuori` la fa sparire del tutto: è per
+   * un'app che non dà icone alle voci. Sotto i 768px non cambia niente: in
+   * tutti e due i casi la colonna esce dalla pagina e il grilletto apre un
+   * pannello laterale.
+   */
+  collassa?: Collassa
   defaultAperta?: boolean
   // La larghezza del contenuto.
   //
@@ -799,6 +854,7 @@ export function AppShell({
   utente,
   azioniUtente,
   contesto,
+  collassa = "icona",
   defaultAperta = true,
   larghezza = "piena",
   contenuto = "scorre",
@@ -849,7 +905,7 @@ export function AppShell({
           style={LARGHEZZE}
           className={contenuto === "riempie" ? "h-svh overflow-hidden" : undefined}
         >
-          <Sidebar collapsible="icon">
+          <Sidebar collapsible={collassa === "icona" ? "icon" : "offcanvas"}>
             <SidebarHeader>
               <Testata applicazione={applicazione} render={testataRender} />
               {contesto}
@@ -858,11 +914,12 @@ export function AppShell({
               <Navigazione
                 sezioni={sezioni}
                 sezioniAperte={sezioniAperte}
+                collassa={collassa}
               />
             </SidebarContent>
             {utente ? (
               <SidebarFooter>
-                <Utente utente={utente} azioni={azioniUtente} />
+                <Utente utente={utente} azioni={azioniUtente} collassa={collassa} />
               </SidebarFooter>
             ) : null}
           </Sidebar>

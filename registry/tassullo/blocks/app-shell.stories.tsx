@@ -429,6 +429,56 @@ export const SezioniProva: Story = {
   },
 }
 
+// Le stesse sezioni, senza icone: né sui titoli né sulle voci.
+const SEZIONI_SENZA_ICONE: SezioneNav[] = SEZIONI.map((sezione) => ({
+  ...sezione,
+  icona: undefined,
+  voci: sezione.voci.map((voce) => ({ ...voce, icona: undefined })),
+}))
+
+/**
+ * Un'app che non dà icone alle voci passa `collassa="fuori"`: chiusa col
+ * grilletto in fascia, o con `Ctrl`+`B` / `⌘`+`B`, la colonna sparisce del
+ * tutto invece di ridursi a una fila di quadrati vuoti, e la pagina prende
+ * tutta la larghezza. Senza icone, le voci delle sezioni sono appena
+ * rientrate sotto il titolo.
+ */
+export const SenzaIcone: Story = {
+  name: 'Senza icone',
+  args: { ...Predefinito.args, sezioni: SEZIONI_SENZA_ICONE, collassa: 'fuori' },
+  play: async ({ canvasElement }) => {
+    const radice = () =>
+      canvasElement.ownerDocument.querySelector<HTMLElement>('[data-slot="sidebar"][data-state]')
+    const colonna = () =>
+      canvasElement.ownerDocument
+        .querySelector<HTMLElement>('[data-slot="sidebar-container"]')
+        ?.getBoundingClientRect()
+    const grilletto = within(canvasElement).getByRole('button', { name: 'Apri o chiudi la barra di navigazione' })
+    await waitFor(() => expect(colonna()?.right).toBeGreaterThan(0))
+    // Chiusa, la colonna esce tutta a sinistra: niente rail.
+    await userEvent.click(grilletto)
+    await waitFor(() => expect(radice()?.dataset.collapsible).toBe('offcanvas'))
+    await waitFor(() => expect(colonna()?.right).toBeLessThanOrEqual(0))
+    // E riaperta torna intera.
+    await userEvent.click(grilletto)
+    await waitFor(() => expect(colonna()?.left).toBe(0))
+  },
+}
+
+// Una foto d'esempio disegnata, al posto di quella dell'account.
+const FOTO_ESEMPIO =
+  "data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23F4AC3D'/%3E%3Ccircle cx='32' cy='26' r='11' fill='%23141414'/%3E%3Cpath d='M8 64c0-13 11-21 24-21s24 8 24 21z' fill='%23141414'/%3E%3C/svg%3E"
+
+/**
+ * Con `foto` l'avatar mostra la foto dell'utente, di solito quella del suo
+ * account Microsoft; finché non è caricata, o se manca, restano le iniziali.
+ */
+export const ConFoto: Story = {
+  name: 'Con foto',
+  args: { ...Predefinito.args, utente: { ...UTENTE, foto: FOTO_ESEMPIO } },
+  play: apriCol('[data-slot="dropdown-menu-trigger"]', 'dropdown-menu-content'),
+}
+
 /**
  * Alla larghezza del telefono la colonna non c'è, e il grilletto in fascia
  * apre il pannello laterale. In questa pagina la scena sta in un riquadro
