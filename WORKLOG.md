@@ -15957,3 +15957,18 @@ Francesco: «unisci pure appena la CI è verde» e aggiornare le due sessioni al
 
 - Anagrafe e Studio: PR di adozione della `v2.0.49`, demo a Francesco prima di unire.
 
+## 2026-12-19 — `app-shell`: menu utente, `collassa="fuori"`, foto dell'utente
+
+Francesco: il menu utente resta chiaro e sopra la colonna; rimettere la colonna senza icone che sparisce come opzione; mostrare la foto del profilo Microsoft invece delle iniziali. Ragionamento in `docs/DECISIONI.md` §110.
+
+- `blocks/app-shell.tsx`: `distanzaColonna`, menu utente con `RIQUADRO_RAIL` e involucro `dark contents`; tipo `Collassa` e prop `collassa` passata a `Navigazione` e `Utente`; `foto` su `UtenteShell` con `AvatarImage`.
+- Scene: «Senza icone» (con prova di chiusura e riapertura), «Con foto».
+- Descrizione dell'item aggiornata.
+
+**Test.** Stacco del menu utente 4px a colonna aperta e chiusa, normale e touch, Chromium e WebKit (prima 3px a colonna aperta: mancava il bordo). Colori misurati col pixel: colonna, menu delle sezioni e menu utente uguali in chiaro e scuro. Guscio, pagine e prodotti: 97 su 97 nelle quattro passate. `npm run check` verde: 2924 scansioni, 0 violazioni.
+
+#### Aperti
+
+- Pubblicare la `v2.0.50`; Anagrafe e Studio: reinstallare il guscio e passare `foto` letta da Graph.
+- Roberto ha detto di aver aperto delle issue: nel repository non ce ne sono di nuove.
+
