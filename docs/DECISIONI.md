@@ -4592,3 +4592,13 @@ Il blocco è nostro e compone `field` e `input-group` senza varianti: nessuna ri
 
 **Scene.** «Predefinito», «Collassato» e «Telefono» mostrano la forma a sezioni; tolte «Collassato, menu di un gruppo» e «Senza Icone»; la prova del telefono ora controlla voce, voce di sezione, marchio, titolo di sezione e voce spenta. Le pagine modello (lista, scheda, prodotti) usano le sezioni richiudibili.
 
+## 109. `tassullo-app-shell`: a colonna chiusa, il menu di una sezione si apre al passaggio ed è scuro (Francesco, 2026-12-19)
+
+**Perché.** Il menu che si apriva cliccando l'icona di una sezione, a colonna chiusa, non convinceva Francesco. Cercati in rete esempi più curati: la scheda che compare al passaggio del mouse (un componente della comunità su 21st.dev), la colonna che «sbircia» di GitLab, il solo nome di un blocco a icone. Francesco ha indicato il problema principale: la colonna è scura e il menu chiaro.
+
+**Cosa si è provato.** Una scena con quattro forme, sullo stesso guscio a colonna chiusa: com'è oggi (chiaro, al clic), scuro attaccato alla colonna, scuro staccato di 4px, scuro staccato di 8px. Le tre scure si aprono al passaggio. Scelta: **scuro, staccato di 4px**. Francesco ha chiesto anche che il nome delle voci singole (il tooltip di «Da fare») abbia lo stesso aspetto: stesso fondo, stessa distanza, la misura e il peso del titolo nel menu. Prima era `text-xs` su fondo `foreground`, cioè chiaro in modalità scura.
+
+**La forma.** Nessuna prop nuova e nessuna variante: `openOnHover` è del menu di Base UI (con `delay` 150 e `closeDelay` 200, che lasciano attraversare il vuoto fino alle voci), il colore sono classi coi token `sidebar-*` sul `DropdownMenuContent` e sul `TooltipContent` passato a `SidebarMenuButton`. La freccia del tooltip si nasconde. Il tooltip sull'icona di una sezione si toglie: il menu porta il nome in cima. Il menu utente in fondo non cambia.
+
+**Comportamento misurato** in Chromium vero, chiaro e scuro: si apre al passaggio e si chiude allontanandosi; attraversando i 4px fino a una voce resta aperto; aperto con un clic resta aperto finché non si clicca fuori (è Base UI); `Invio` lo apre col fuoco sulla prima voce, `Esc` lo chiude e rimette il fuoco sull'icona. Sul telefono non c'è rail: nessun tooltip e nessun menu montati.
+

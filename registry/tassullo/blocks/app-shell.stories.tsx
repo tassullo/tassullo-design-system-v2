@@ -153,7 +153,8 @@ import {
  * **Tastiera e accessibilità.** `Ctrl`+`B` o `⌘`+`B` apre e chiude la colonna
  * da qualunque punto; lo fa anche il grilletto in fascia. A colonna chiusa i
  * nomi delle voci arrivano come tooltip, al passaggio e al fuoco, e l'icona di
- * un gruppo apre un menu che si usa con le frecce e si chiude con `Esc`; testata e
+ * una sezione apre un menu, al passaggio del mouse o col clic, che si usa con le
+ * frecce e si chiude con `Esc`; testata e
  * utente hanno un nome accessibile anche quando il testo è nascosto. Sotto i
  * 768px la colonna esce dal DOM e il grilletto apre un pannello laterale: il
  * fuoco resta al suo interno, e `Esc` lo chiude al primo colpo. Il menu
