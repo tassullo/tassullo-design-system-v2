@@ -15917,3 +15917,17 @@ Francesco: il menu che si apre dall'icona di una sezione a colonna chiusa non co
 
 - Anagrafe e Studio: con la versione nuova il menu cambia da sé, senza codice nell'app.
 
+## 2026-12-19 — v2.0.48 pubblicata: guscio a sezioni e menu scuro
+
+Francesco: «Sì, unisci», poi passare alla versione nuova e adottarla in Anagrafe e Studio. PR #263, #264 e #265 unite con CI verde; l'ultima con il commit di unione `45e56e1`.
+
+- Etichetta annotata `v2.0.48` su `45e56e1`, push della sola etichetta.
+- Verifica da fuori: alla `v2.0.48` rispondono 200 `registry.json` e `public/r/tassullo-app-shell.json`, con dentro `richiudibile`, `openOnHover` e `DISTANZA_RAIL`; `shadcn view …/tassullo-app-shell#v2.0.48` risolve il guscio nuovo.
+- Nessuna issue da commentare: le modifiche sono nate da una richiesta a voce, non da una proposta.
+- **Rompe** solo chi passava `figli`, `SottoVoceNav` o `collassa`: Anagrafe e Studio no (letto il loro codice).
+- Avviate due sessioni, una per app, con il brief di adozione: Anagrafe passa le cinque sezioni a `richiudibile` con l'icona sul titolo; Studio reinstalla e verifica, senza sezioni nuove se non le approva Francesco. Ognuna prova colonna aperta, colonna chiusa col menu al passaggio, tastiera, telefono, chiaro e scuro, in Chrome e Safari.
+
+#### Aperti
+
+- Anagrafe e Studio: PR di adozione della `v2.0.48` e resoconto delle prove.
+
