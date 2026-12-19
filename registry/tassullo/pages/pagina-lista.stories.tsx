@@ -201,17 +201,13 @@ type Story = StoryObj<typeof meta>
 
 const SEZIONI: SezioneNav[] = [
   {
+    titolo: 'Riferimenti',
+    icona: BookOpenIcon,
+    richiudibile: true,
     voci: [
-      {
-        titolo: 'Riferimenti',
-        icona: BookOpenIcon,
-        attiva: true,
-        figli: [
-          { titolo: 'Norme', href: '#', attiva: true },
-          { titolo: 'Caratteristiche', href: '#' },
-          { titolo: 'Organismi notificati', href: '#' },
-        ],
-      },
+      { titolo: 'Norme', href: '#', attiva: true },
+      { titolo: 'Caratteristiche', href: '#' },
+      { titolo: 'Organismi notificati', href: '#' },
     ],
   },
 ]
@@ -740,7 +736,7 @@ function Guscio({
     // numerica, quanto con `"infinito"` (story `Prodotti (Anagrafe)`).
     <AppShell
       applicazione="Anagrafe"
-      collassa="icona"
+     
       contenuto="riempie"
       utente={UTENTE}
       sezioni={SEZIONI}

@@ -177,54 +177,49 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 /* ────────────────────────────────────────────────────────────────────────
- * Il guscio: le quattro sezioni di Anagrafe come gruppi con icona e
- * sottomenu — la forma di `sidebar-07` già dimostrata in
- * `Primitive/Sidebar` (story `ConGruppi`): un `VoceNav` con `figli` è un
- * `Collapsible` che si apre da sé, non una sezione a parte. `attiva` sale dal
- * figlio al genitore — «Prodotti» apre ed evidenzia «Qualifica» — così il
- * gruppo che contiene la pagina corrente non si scopre solo aprendolo a mano.
+ * Il guscio: le quattro sezioni di Anagrafe, richiudibili. È aperta la sola
+ * sezione della pagina in cui si è — qui Qualifica, con Prodotti.
  * ──────────────────────────────────────────────────────────────────────── */
 
 const SEZIONI: SezioneNav[] = [
   {
+    titolo: 'Riferimenti',
+    icona: BookOpenIcon,
+    richiudibile: true,
     voci: [
-      {
-        titolo: 'Riferimenti',
-        icona: BookOpenIcon,
-        figli: [
-          { titolo: 'Norme', href: '#' },
-          { titolo: 'Caratteristiche', href: '#' },
-          { titolo: 'Organismi notificati', href: '#' },
-        ],
-      },
-      {
-        titolo: 'Qualifica',
-        icona: BoxesIcon,
-        attiva: true,
-        figli: [
-          { titolo: 'Materie prime', href: '#' },
-          { titolo: 'Prodotti', href: '#', attiva: true },
-          { titolo: 'Kit', href: '#' },
-        ],
-      },
-      {
-        titolo: 'Classificazione',
-        icona: FolderTreeIcon,
-        figli: [
-          { titolo: 'Famiglie TDS', href: '#' },
-          { titolo: 'Famiglie EPD', disabilitata: true },
-          { titolo: 'Sistemi', href: '#' },
-        ],
-      },
-      {
-        titolo: 'Distribuzione',
-        icona: SendIcon,
-        figli: [
-          { titolo: 'Change set', href: '#' },
-          { titolo: 'Traduzioni', href: '#' },
-          { titolo: 'Pubblicazioni', href: '#' },
-        ],
-      },
+      { titolo: 'Norme', href: '#' },
+      { titolo: 'Caratteristiche', href: '#' },
+      { titolo: 'Organismi notificati', href: '#' },
+    ],
+  },
+  {
+    titolo: 'Qualifica',
+    icona: BoxesIcon,
+    richiudibile: true,
+    voci: [
+      { titolo: 'Materie prime', href: '#' },
+      { titolo: 'Prodotti', href: '#', attiva: true },
+      { titolo: 'Kit', href: '#' },
+    ],
+  },
+  {
+    titolo: 'Classificazione',
+    icona: FolderTreeIcon,
+    richiudibile: true,
+    voci: [
+      { titolo: 'Famiglie TDS', href: '#' },
+      { titolo: 'Famiglie EPD', disabilitata: true },
+      { titolo: 'Sistemi', href: '#' },
+    ],
+  },
+  {
+    titolo: 'Distribuzione',
+    icona: SendIcon,
+    richiudibile: true,
+    voci: [
+      { titolo: 'Change set', href: '#' },
+      { titolo: 'Traduzioni', href: '#' },
+      { titolo: 'Pubblicazioni', href: '#' },
     ],
   },
   {
@@ -1082,7 +1077,7 @@ function Guscio({
   return (
     <AppShell
       applicazione="Anagrafe"
-      collassa="icona"
+     
       contenuto="riempie"
       utente={UTENTE}
       azioniUtente={AZIONI_UTENTE}

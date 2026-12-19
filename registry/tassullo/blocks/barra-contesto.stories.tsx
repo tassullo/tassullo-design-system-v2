@@ -214,7 +214,7 @@ export const NelGuscio: Story = {
     return (
       <AppShell
         applicazione="Studio"
-        collassa="icona"
+       
         contesto={
           <SelettoreContesto
             etichetta="Commessa attiva"

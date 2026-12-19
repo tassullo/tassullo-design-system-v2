@@ -3,7 +3,6 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 import {
   AwardIcon,
-  BoxesIcon,
   BracesIcon,
   CalculatorIcon,
   FileTextIcon,
@@ -23,7 +22,6 @@ import {
   LogOutIcon,
   SettingsIcon,
   UserIcon,
-  UsersIcon,
 } from 'lucide-react'
 
 import { apriCol } from '@/prove/apri'
@@ -93,8 +91,10 @@ import {
  * - `applicazione`, il nome accanto al marchio; `testataRender`, l'elemento
  *   della testata, di solito il collegamento alla pagina iniziale del router.
  * - `sezioni`: ogni sezione ha un `titolo` facoltativo e le sue `voci`. Una
- *   voce ha `titolo`, `icona`, `href` o `render`, `attiva`, `disabilitata`,
- *   `badge` per un conteggio, e `figli` per un sottolivello.
+ *   voce ha `titolo`, `icona`, `href` o `render`, `attiva`, `disabilitata` e
+ *   `badge` per un conteggio. Una sezione con `richiudibile` e la sua `icona`
+ *   si apre e si chiude dal titolo, e le sue voci non mostrano l'icona: è la
+ *   forma per una colonna con molte voci.
  * - `utente` (`nome`, `cognome`, `email`, `ruolo`, `iniziali`) e
  *   `azioniUtente`, le voci del suo menu: `DropdownMenuItem` e separatori.
  * - `contesto`, uno spazio sotto il marchio per l'entità su cui si lavora in
@@ -102,9 +102,6 @@ import {
  *   nelle scene «Con contesto». Serve solo alle app che hanno un'entità
  *   attiva di questo tipo; come si divide il lavoro con la fascia in pagina
  *   lo spiega `Blocchi/Barra di contesto`.
- * - `collassa`: `"icona"`, il predefinito, chiude la colonna a una fila di
- *   icone, e l'icona di una voce con `figli` apre un menu con le sue voci;
- *   `"fuori"` la fa sparire, ed è la scelta per voci senza icona.
  * - `defaultAperta`: la colonna parte aperta o chiusa.
  * - `larghezza`: `"piena"`, il predefinito, dà al contenuto tutta la
  *   larghezza; `"pagina"` lo tiene entro `--container-page` e lo centra, per
@@ -173,39 +170,68 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
+// Le voci della colonna di Anagrafe, che aperte tutte insieme fanno 27 righe.
 const SEZIONI: SezioneNav[] = [
+  { voci: [{ titolo: 'Da fare', icona: ListTodoIcon, href: '#', badge: '4' }] },
   {
-    titolo: 'Anagrafe',
+    titolo: 'Riferimenti',
+    icona: LibraryIcon,
+    richiudibile: true,
     voci: [
-      { titolo: 'Cruscotto', icona: LayoutDashboardIcon, href: '#' },
-      {
-        titolo: 'Prodotti',
-        icona: BoxesIcon,
-        attiva: true,
-        figli: [
-          { titolo: 'Famiglie', href: '#', attiva: true },
-          { titolo: 'Sistemi', href: '#' },
-          { titolo: 'Norme', href: '#' },
-        ],
-      },
-      {
-        titolo: 'Documenti',
-        icona: FileTextIcon,
-        figli: [
-          { titolo: 'Schede tecniche', href: '#' },
-          // «In arrivo»: la forma che Anagrafe usa già per le voci non ancora
-          // pronte. È `aria-disabled` e non `disabled`, perché la voce può
-          // essere un `<a>` e su un ancoraggio `disabled` non vuol dire niente.
-          { titolo: 'Certificati', disabilitata: true },
-        ],
-      },
+      { titolo: 'Norme', href: '#' },
+      { titolo: 'Caratteristiche', href: '#' },
+      { titolo: 'Organismi notificati', href: '#' },
     ],
   },
   {
-    titolo: 'Gestione',
+    titolo: 'Qualifica',
+    icona: FlaskConicalIcon,
+    richiudibile: true,
     voci: [
-      { titolo: 'Cantieri', icona: HardHatIcon, href: '#', badge: '7' },
-      { titolo: 'Utenti', icona: UsersIcon, href: '#' },
+      { titolo: 'Materie prime', href: '#' },
+      { titolo: 'Sicurezza', href: '#' },
+      { titolo: 'Prodotti', href: '#', attiva: true },
+      { titolo: 'Kit', href: '#' },
+    ],
+  },
+  {
+    titolo: 'Classificazione',
+    icona: FolderTreeIcon,
+    richiudibile: true,
+    voci: [
+      { titolo: 'Famiglie', href: '#' },
+      { titolo: 'Articoli', href: '#' },
+      { titolo: 'Sistemi', href: '#' },
+    ],
+  },
+  {
+    titolo: 'Riconoscimenti',
+    icona: AwardIcon,
+    richiudibile: true,
+    voci: [
+      { titolo: 'Attestazioni', href: '#' },
+      { titolo: 'Gruppi e badge', href: '#' },
+      { titolo: 'Sistemi di certificazione', href: '#' },
+    ],
+  },
+  {
+    titolo: 'Distribuzione',
+    icona: SendIcon,
+    richiudibile: true,
+    voci: [
+      { titolo: 'Traduzioni', href: '#' },
+      { titolo: 'Glossario', href: '#' },
+      { titolo: 'Pubblicazioni', href: '#' },
+      { titolo: 'Listino', href: '#' },
+      { titolo: 'Documentazione', href: '#' },
+    ],
+  },
+  {
+    className: 'mt-auto',
+    voci: [
+      { titolo: 'Supporto', icona: LifeBuoyIcon, href: '#' },
+      { titolo: 'Liste valori', icona: ListIcon, href: '#' },
+      { titolo: 'Admin', icona: ShieldIcon, href: '#' },
     ],
   },
 ]
@@ -292,6 +318,12 @@ function Contenuto() {
 /**
  * Il guscio come lo vede chi apre l'applicativo: colonna aperta, percorso e
  * azioni in fascia, l'utente in fondo col suo menu aperto.
+ *
+ * La colonna è divisa in sezioni richiudibili: il titolo di una sezione, con
+ * la sua icona, apre e chiude le voci, e all'apertura è aperta solo la sezione
+ * della pagina in cui si è. Le voci dentro le sezioni non hanno icona. Da
+ * tastiera il titolo è un bottone: `Invio` o `Spazio` aprono e chiudono la
+ * sezione.
  */
 export const Predefinito: Story = {
   args: {
@@ -314,167 +346,19 @@ export const Predefinito: Story = {
   play: apriCol('[data-slot="dropdown-menu-trigger"]', 'dropdown-menu-content'),
 }
 
-/**
- * La colonna chiusa a icone: la T in cima, l'avatar in fondo, i sottolivelli
- * nascosti. I nomi delle voci compaiono come tooltip, e l'icona di un gruppo
- * apre un menu con le sue voci.
- */
-export const Collassato: Story = {
-  args: { ...Predefinito.args, defaultAperta: false },
-}
-
 // Il grilletto si cerca dentro il contenuto della colonna: anche il menu
-// dell'utente è un `dropdown-menu-trigger`, e il primo gruppo è «Prodotti».
+// dell'utente è un `dropdown-menu-trigger`.
 /**
- * La colonna chiusa, col menu di un gruppo aperto. A colonna chiusa i gruppi
- * non possono aprirsi sotto la loro icona: l'icona apre un menu a destra con
- * il nome del gruppo e le sue voci. La voce della pagina in cui si è porta la
- * spunta; una voce non ancora pronta resta spenta, come a colonna aperta.
+ * La colonna chiusa a icone: la T in cima, l'avatar in fondo, una sola icona
+ * per sezione. I nomi compaiono come tooltip, e l'icona di una sezione apre a
+ * destra un menu con il suo nome e le sue voci; la voce della pagina in cui si
+ * è porta la spunta.
  *
  * Da tastiera è un menu: `Invio` o `Spazio` lo aprono, le frecce scorrono le
  * voci, `Esc` lo chiude e riporta il fuoco sull'icona.
  */
-export const CollassatoMenuGruppo: Story = {
-  name: 'Collassato, menu di un gruppo',
+export const Collassato: Story = {
   args: { ...Predefinito.args, defaultAperta: false },
-  play: apriCol(
-    '[data-slot="sidebar-content"] [data-slot="dropdown-menu-trigger"]',
-    'dropdown-menu-content'
-  ),
-}
-
-/**
- * Voci senza icona, con `collassa="fuori"`: chiusa, la colonna sparisce invece
- * di ridursi a una fila di quadrati vuoti. Una voce è disabilitata.
- */
-export const SenzaIcone: Story = {
-  args: {
-    applicazione: 'Anagrafe',
-    collassa: 'fuori',
-    larghezza: 'piena',
-    utente: UTENTE,
-    azioniUtente: AZIONI_UTENTE,
-    sezioni: [
-      {
-        titolo: 'Qualifica',
-        voci: [
-          { titolo: 'Materie prime', href: '#' },
-          { titolo: 'Prodotti', href: '#', attiva: true },
-          { titolo: 'Kit', href: '#' },
-        ],
-      },
-      {
-        titolo: 'Classificazione',
-        voci: [
-          { titolo: 'Famiglie TDS', href: '#' },
-          { titolo: 'Famiglie EPD', disabilitata: true },
-          { titolo: 'Sistemi', href: '#' },
-        ],
-      },
-      {
-        titolo: 'Distribuzione',
-        voci: [
-          { titolo: 'Norme', href: '#' },
-          { titolo: 'Change set', href: '#' },
-          { titolo: 'Traduzioni', href: '#' },
-          { titolo: 'Pubblicazioni', href: '#' },
-        ],
-      },
-    ],
-    children: <Contenuto />,
-  },
-}
-
-// Le voci della colonna di Anagrafe, che aperte tutte insieme fanno 27 righe.
-const SEZIONI_RICHIUDIBILI: SezioneNav[] = [
-  { voci: [{ titolo: 'Da fare', icona: ListTodoIcon, href: '#' }] },
-  {
-    titolo: 'Riferimenti',
-    icona: LibraryIcon,
-    richiudibile: true,
-    voci: [
-      { titolo: 'Norme', href: '#' },
-      { titolo: 'Caratteristiche', href: '#' },
-      { titolo: 'Organismi notificati', href: '#' },
-    ],
-  },
-  {
-    titolo: 'Qualifica',
-    icona: FlaskConicalIcon,
-    richiudibile: true,
-    voci: [
-      { titolo: 'Materie prime', href: '#' },
-      { titolo: 'Sicurezza', href: '#' },
-      { titolo: 'Prodotti', href: '#', attiva: true },
-      { titolo: 'Kit', href: '#' },
-    ],
-  },
-  {
-    titolo: 'Classificazione',
-    icona: FolderTreeIcon,
-    richiudibile: true,
-    voci: [
-      { titolo: 'Famiglie', href: '#' },
-      { titolo: 'Articoli', href: '#' },
-      { titolo: 'Sistemi', href: '#' },
-    ],
-  },
-  {
-    titolo: 'Riconoscimenti',
-    icona: AwardIcon,
-    richiudibile: true,
-    voci: [
-      { titolo: 'Attestazioni', href: '#' },
-      { titolo: 'Gruppi e badge', href: '#' },
-      { titolo: 'Sistemi di certificazione', href: '#' },
-    ],
-  },
-  {
-    titolo: 'Distribuzione',
-    icona: SendIcon,
-    richiudibile: true,
-    voci: [
-      { titolo: 'Traduzioni', href: '#' },
-      { titolo: 'Glossario', href: '#' },
-      { titolo: 'Pubblicazioni', href: '#' },
-      { titolo: 'Listino', href: '#' },
-      { titolo: 'Documentazione', href: '#' },
-    ],
-  },
-  {
-    className: 'mt-auto',
-    voci: [
-      { titolo: 'Supporto', icona: LifeBuoyIcon, href: '#' },
-      { titolo: 'Liste valori', icona: ListIcon, href: '#' },
-      { titolo: 'Admin', icona: ShieldIcon, href: '#' },
-    ],
-  },
-]
-
-/**
- * Sezioni richiudibili, per una colonna con molte voci. Il titolo di una
- * sezione, con la sua icona, apre e chiude le voci; all'apertura è aperta solo
- * la sezione della pagina in cui si è. Le voci dentro le sezioni non hanno
- * icona. Si chiede con `richiudibile` sulla sezione.
- *
- * Da tastiera il titolo è un bottone: `Invio` o `Spazio` aprono e chiudono la
- * sezione.
- */
-export const SezioniRichiudibili: Story = {
-  name: 'Sezioni richiudibili',
-  args: { ...Predefinito.args, sezioni: SEZIONI_RICHIUDIBILI },
-}
-
-// Il grilletto si cerca dentro il contenuto della colonna: anche il menu
-// dell'utente è un `dropdown-menu-trigger`.
-/**
- * Le sezioni richiudibili a colonna chiusa: ogni sezione è la sua icona, che
- * apre a destra un menu con le voci. La voce della pagina in cui si è porta la
- * spunta.
- */
-export const SezioniRichiudibiliCollassato: Story = {
-  name: 'Sezioni richiudibili, collassato',
-  args: { ...SezioniRichiudibili.args, defaultAperta: false },
   play: apriCol(
     '[data-slot="sidebar-content"] [data-slot="dropdown-menu-trigger"]',
     'dropdown-menu-content'
@@ -486,7 +370,7 @@ export const SezioniRichiudibiliCollassato: Story = {
 // un collegamento in una tabella.
 function GuscioSezioniNavigabile() {
   const [attiva, setAttiva] = useState('Prodotti')
-  const sezioni = SEZIONI_RICHIUDIBILI.map((sezione) => ({
+  const sezioni = SEZIONI.map((sezione) => ({
     ...sezione,
     voci: sezione.voci.map((voce) => ({
       ...voce,
@@ -516,9 +400,9 @@ function GuscioSezioniNavigabile() {
  * sezione chiusa a mano si riapre quando si arriva a una sua pagina da un
  * collegamento.
  */
-export const SezioniRichiudibiliProva: Story = {
-  name: 'Sezioni richiudibili, prova',
-  args: SezioniRichiudibili.args,
+export const SezioniProva: Story = {
+  name: 'Sezioni, prova',
+  args: Predefinito.args,
   render: () => <GuscioSezioniNavigabile />,
   play: async ({ canvasElement }) => {
     const c = within(canvasElement)
@@ -542,13 +426,6 @@ export const SezioniRichiudibiliProva: Story = {
     await userEvent.click(c.getByRole('button', { name: 'Vai a Norme' }))
     await waitFor(() => expect(voce('Norme')).not.toBeNull())
   },
-}
-
-/** Le sezioni richiudibili sul telefono, nel pannello laterale. */
-export const SezioniRichiudibiliTelefono: Story = {
-  name: 'Sezioni richiudibili, telefono',
-  globals: { viewport: { value: 'telefono', isRotated: false } },
-  args: SezioniRichiudibili.args,
 }
 
 /**
@@ -601,17 +478,15 @@ const SEZIONI_CON_CLIC: SezioneNav[] = SEZIONI.map((sezione) => ({
   voci: sezione.voci.map((voce) => ({
     ...voce,
     render: voce.href ? <a href="#" onClick={annulla} /> : undefined,
-    figli: voce.figli?.map((figlio) => ({
-      ...figlio,
-      render: figlio.href ? <a href="#" onClick={annulla} /> : undefined,
-    })),
+    // Una voce spenta, per la prova: non naviga e non chiude il pannello.
+    disabilitata: voce.titolo === 'Admin' || undefined,
   })),
 }))
 
 /**
  * Sul telefono il pannello laterale si chiude da sé dopo un clic di
- * navigazione: su una voce, su una sottovoce, sul marchio quando è un
- * collegamento. Il titolo di un gruppo apre e chiude il gruppo e lascia il
+ * navigazione: su una voce, fuori o dentro una sezione, e sul marchio quando
+ * è un collegamento. Il titolo di una sezione la apre e la chiude e lascia il
  * pannello aperto, come una voce spenta.
  */
 export const TelefonoNavigazione: Story = {
@@ -640,32 +515,32 @@ export const TelefonoNavigazione: Story = {
     }
     const chiuso = () => waitFor(() => expect(pannello()).not.toBeInTheDocument())
 
-    // Una voce senza figli.
-    await userEvent.click(within(await apri()).getByRole('link', { name: /Cruscotto/ }))
+    // Una voce fuori dalle sezioni.
+    await userEvent.click(within(await apri()).getByRole('link', { name: /Da fare/ }))
     await chiuso()
-    expect(clicDellApp.at(-1)).toContain('Cruscotto')
+    expect(clicDellApp.at(-1)).toContain('Da fare')
 
-    // Una sottovoce.
-    await userEvent.click(within(await apri()).getByRole('link', { name: 'Sistemi' }))
+    // Una voce dentro una sezione.
+    await userEvent.click(within(await apri()).getByRole('link', { name: 'Kit' }))
     await chiuso()
-    expect(clicDellApp.at(-1)).toContain('Sistemi')
+    expect(clicDellApp.at(-1)).toContain('Kit')
 
     // Il marchio, che è un collegamento.
     await userEvent.click(within(await apri()).getByRole('link', { name: 'Anagrafe' }))
     await chiuso()
 
-    // Il titolo di un gruppo: apre e chiude il gruppo, il pannello resta.
-    const titolo = within(await apri()).getByRole('button', { name: /Documenti/ })
-    await userEvent.click(titolo)
-    await waitFor(() => expect(titolo).toHaveAttribute('aria-expanded', 'false'))
-    expect(pannello()).toBeInTheDocument()
+    // Il titolo di una sezione: la apre e la chiude, il pannello resta.
+    const titolo = within(await apri()).getByRole('button', { name: /Riferimenti/ })
     await userEvent.click(titolo)
     await waitFor(() => expect(titolo).toHaveAttribute('aria-expanded', 'true'))
+    expect(pannello()).toBeInTheDocument()
+    await userEvent.click(titolo)
+    await waitFor(() => expect(titolo).toHaveAttribute('aria-expanded', 'false'))
     expect(pannello()).toBeInTheDocument()
 
     // Una voce spenta non naviga e non chiude. Il puntatore non la raggiunge
     // (`pointer-events: none`), quindi il clic si dà da programma.
-    within(pannello() as HTMLElement).getByText('Certificati').click()
+    within(pannello() as HTMLElement).getByText('Admin').click()
     expect(pannello()).toBeInTheDocument()
   },
 }

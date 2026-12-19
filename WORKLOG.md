@@ -15887,3 +15887,18 @@ Francesco: Roberto non è più soddisfatto della colonna di Anagrafe, troppo lun
 
 - Anagrafe: adottarlo con la versione nuova, passando `richiudibile` e un'icona alle cinque sezioni. Le icone delle sezioni nelle scene sono una proposta.
 
+## 2026-12-19 — `app-shell` solo a sezioni
+
+Francesco: le scene del guscio non sono attuali; guardare come lo usano Studio, Anagrafe e Officina, tenere la forma nuova e togliere le vecchie, funzioni comprese. Ragionamento in `docs/DECISIONI.md` §108.
+
+- Letti `Guscio.tsx` di Studio e Anagrafe e cercati in tutto il loro frontend `figli`, `SottoVoceNav`, `collassa`: nessun uso. Officina: `package.json` con `@tassullo/theme` del v1, niente `components.json`.
+- `blocks/app-shell.tsx`: tolti `figli`, `SottoVoceNav`, lo stato dei gruppi chiusi, il sottomenu e il suo menu nel rail, `collassa`; la colonna è sempre `collapsible="icon"`. Testa del file e JSDoc aggiornati.
+- Scene: «Predefinito» con le voci di Anagrafe a sezioni (Da fare col numero), «Collassato» con il menu di una sezione aperto, «Sezioni, prova», «Telefono, navigazione» riscritta. Tolte «Collassato, menu di un gruppo», «Senza Icone», e i doppioni «Sezioni richiudibili…» della sessione precedente.
+- Pagine modello lista, scheda e prodotti passate alle sezioni richiudibili; `collassa="icona"` tolto da dieci scene. Descrizione dell'item nel registry aggiornata.
+
+**Test.** Le scene di guscio, barra di contesto, pagine modello e prodotti: 95 su 95 nelle quattro passate. Guardate a mano «Predefinito» e «Collassato». `npm run check` sotto.
+
+#### Aperti
+
+- Francesco cerca in rete un'alternativa più curata al menu che si apre dall'icona a colonna chiusa.
+
