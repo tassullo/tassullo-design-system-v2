@@ -22,8 +22,9 @@
  * 6. il menù utente che si apre **in basso** sul telefono — `side="right"`
  *    fisso lo fa uscire dallo schermo da una colonna di 256px dentro 375.
  *
- * Più una settima: a colonna chiusa l'icona di una sezione richiudibile apre
- * un menu a destra con le sue voci (vedi `SezioneRichiudibile`).
+ * Più una settima: a colonna chiusa l'icona di una sezione richiudibile apre,
+ * passandoci sopra, un menu a destra con le sue voci, scuro come la colonna
+ * (vedi `SezioneRichiudibile`).
  *
  * ── Cosa NON c'è, e perché ───────────────────────────────────────────────
  *
@@ -194,7 +195,7 @@ export type SezioneNav = {
    *
    * Le voci di una sezione richiudibile non mostrano l'icona: l'icona sta sul
    * titolo. A colonna chiusa a icone la sezione è la sua icona, che apre un
-   * menu a destra con le voci.
+   * menu a destra con le voci passandoci sopra col mouse.
    */
   richiudibile?: boolean
   /** L'icona del titolo di una sezione richiudibile. */
@@ -274,6 +275,32 @@ function Marchio() {
   )
 }
 
+/*
+ * A colonna chiusa, quello che compare accanto a un'icona — il nome di una
+ * voce o il menu di una sezione — ha il colore della colonna e ne sta
+ * staccato di 4px: l'icona è a 8px dal bordo della colonna, quindi 12px.
+ * Il nome ha la misura e il peso del titolo nel menu di una sezione, così
+ * voci singole e sezioni si leggono uguali; la freccia del tooltip si toglie.
+ */
+const DISTANZA_RAIL = 12
+const RIQUADRO_RAIL = "bg-sidebar text-sidebar-foreground shadow-lg ring-1 ring-sidebar-border"
+const TITOLO_RAIL = "text-sm font-semibold text-sidebar-accent-foreground"
+
+/**
+ * Il nome che compare passando su un'icona della colonna chiusa. Sotto la
+ * soglia mobile non si passa affatto: il preset lo nasconde ma la radice
+ * Base UI resta montata, si apre col fuoco e si prende il primo `Esc` —
+ * misurato: nel pannello a scomparsa il primo `Esc` non chiudeva niente.
+ */
+function nomeNelRail(titolo: string, isMobile: boolean) {
+  if (isMobile) return undefined
+  return {
+    children: titolo,
+    sideOffset: DISTANZA_RAIL,
+    className: cn(RIQUADRO_RAIL, TITOLO_RAIL, "px-2 *:last:hidden"),
+  }
+}
+
 /** La testata: marchio più nome dell'applicativo. Collassata resta la T. */
 function Testata({ applicazione, render }: { applicazione: string; render?: ReactElement }) {
   const { isMobile, setOpenMobile } = useSidebar()
@@ -286,7 +313,7 @@ function Testata({ applicazione, render }: { applicazione: string; render?: Reac
           // Sul telefono il marchio, se è un collegamento, porta alla pagina
           // iniziale: il pannello si chiude come per ogni voce.
           onClick={render && isMobile ? () => setOpenMobile(false) : undefined}
-          tooltip={isMobile ? undefined : applicazione}
+          tooltip={nomeNelRail(applicazione, isMobile)}
           aria-label={applicazione}
           className="group-data-[collapsible=icon]:justify-center"
         >
@@ -401,13 +428,6 @@ function Voci({
   // `render`) viene fuso con questo da `useRender`, non sostituito.
   const dopoClic = (disabilitata?: boolean) =>
     isMobile && !disabilitata ? () => setOpenMobile(false) : undefined
-  /*
-   * Il tooltip non si passa affatto sotto la soglia mobile. Il preset lo
-   * nasconde ma la radice Base UI resta montata, si apre col fuoco e si prende
-   * il primo `Esc` — misurato: nel pannello a scomparsa il primo `Esc`
-   * non chiudeva niente e il secondo sì.
-   */
-  const suggerimento = (titolo: string) => (isMobile ? undefined : titolo)
 
   return (
     <SidebarMenu>
@@ -416,7 +436,7 @@ function Voci({
         const comuni = {
           isActive: voce.attiva,
           "aria-disabled": voce.disabilitata || undefined,
-          tooltip: suggerimento(voce.titolo),
+          tooltip: nomeNelRail(voce.titolo, isMobile),
           className: rientro === "icona" ? "pl-8" : rientro === "testo" ? "pl-5" : undefined,
         }
 
@@ -496,9 +516,9 @@ function sezioneAttiva(sezioni: SezioneNav[]): string | undefined {
 /**
  * Una sezione richiudibile. A colonna aperta, e sul telefono, il titolo apre
  * e chiude le voci, come in `sidebar-02`. A colonna chiusa a icone resta
- * l'icona della sezione, che apre un menu a destra con le sue voci, nella
- * stessa forma del menu di un gruppo: il nome in cima, la voce attiva con la
- * spunta.
+ * l'icona della sezione, che apre un menu a destra con le sue voci: il nome in
+ * cima, la voce attiva con la spunta. Si apre passandoci sopra col mouse,
+ * col clic e con la tastiera, ed è scuro come la colonna.
  */
 function SezioneRichiudibile({
   sezione,
@@ -511,7 +531,6 @@ function SezioneRichiudibile({
   rail: boolean
   sezioniAperte: SezioniAperte
 }) {
-  const { isMobile } = useSidebar()
   const Icona = sezione.icona
   const contieneAttiva = sezione.voci.some((v) => v.attiva)
 
@@ -521,11 +540,19 @@ function SezioneRichiudibile({
         <SidebarMenu>
           <SidebarMenuItem>
             <DropdownMenu>
+              {/*
+                Si apre passando col mouse sull'icona, oltre che col clic e
+                con la tastiera; il nome non serve, il menu lo porta in cima.
+                Il ritardo in chiusura lascia attraversare il vuoto fino alle
+                voci.
+              */}
               <DropdownMenuTrigger
+                openOnHover
+                delay={150}
+                closeDelay={200}
                 render={
                   <SidebarMenuButton
                     isActive={contieneAttiva}
-                    tooltip={isMobile ? undefined : titolo}
                     className="data-open:bg-sidebar-accent data-open:text-sidebar-accent-foreground"
                   />
                 }
@@ -533,18 +560,26 @@ function SezioneRichiudibile({
                 {Icona ? <Icona /> : null}
                 <span>{titolo}</span>
               </DropdownMenuTrigger>
-              <DropdownMenuContent side="right" align="start" sideOffset={4} className="w-56">
+              <DropdownMenuContent
+                side="right"
+                align="start"
+                sideOffset={DISTANZA_RAIL}
+                className={cn("w-56", RIQUADRO_RAIL)}
+              >
                 <DropdownMenuGroup>
-                  <DropdownMenuLabel>{titolo}</DropdownMenuLabel>
+                  <DropdownMenuLabel className={TITOLO_RAIL}>{titolo}</DropdownMenuLabel>
                 </DropdownMenuGroup>
-                <DropdownMenuSeparator />
+                <DropdownMenuSeparator className="bg-sidebar-border" />
                 {sezione.voci.map((voce) => (
                   <DropdownMenuItem
                     key={voce.titolo}
                     render={voce.render ?? (voce.href ? <a href={voce.href} /> : undefined)}
                     disabled={voce.disabilitata}
                     aria-current={voce.attiva ? "page" : undefined}
-                    className={cn(voce.attiva && "font-medium")}
+                    className={cn(
+                      "focus:bg-sidebar-accent focus:text-sidebar-accent-foreground not-data-[variant=destructive]:focus:**:text-sidebar-accent-foreground",
+                      voce.attiva && "font-medium text-sidebar-accent-foreground"
+                    )}
                   >
                     <span className="truncate">{voce.titolo}</span>
                     {voce.attiva ? <CheckIcon className="ml-auto" /> : null}

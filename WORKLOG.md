@@ -15902,3 +15902,18 @@ Francesco: le scene del guscio non sono attuali; guardare come lo usano Studio, 
 
 - Francesco cerca in rete un'alternativa più curata al menu che si apre dall'icona a colonna chiusa.
 
+## 2026-12-19 — `app-shell`: menu scuro al passaggio a colonna chiusa
+
+Francesco: il menu che si apre dall'icona di una sezione a colonna chiusa non convince; trovare in rete un esempio. Ragionamento in `docs/DECISIONI.md` §109.
+
+- Unite le PR #263 (sezioni richiudibili) e #264 (guscio solo a sezioni), CI verde.
+- Esempi trovati: scheda al passaggio (21st.dev), colonna che «sbircia» (GitLab), solo nome (shadcn.io). Francesco sceglie la prima e indica il difetto vero: menu chiaro su colonna scura.
+- Scena di prova con quattro forme (oggi, scuro attaccato, a 4px, a 8px), poi tolta. Scelta: scuro a 4px. Su richiesta, il nome delle voci singole uguale al titolo del menu (era `text-xs`).
+- `blocks/app-shell.tsx`: `nomeNelRail()` per i tooltip di voci e marchio, costanti `DISTANZA_RAIL`, `RIQUADRO_RAIL`, `TITOLO_RAIL`; il menu delle sezioni con `openOnHover`, colori della colonna, niente tooltip sull'icona della sezione. Descrizioni e item aggiornati.
+
+**Test.** Guscio, barra di contesto, pagine modello e prodotti: 95 su 95 nelle quattro passate. In Chromium vero, chiaro e scuro: passaggio, attraversamento, clic, `Invio`/`Esc`, telefono. Un primo giro aveva dato `Esc` «non chiude»: era il menu che la scena apre da sé col clic, rimasto aperto; ripartendo da pulito chiude. `npm run check` sotto.
+
+#### Aperti
+
+- Anagrafe e Studio: con la versione nuova il menu cambia da sé, senza codice nell'app.
+
