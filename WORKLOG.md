@@ -15944,3 +15944,16 @@ Proposta di Studio, trovata provando la `v2.0.48`. Francesco: «Sì, correggi».
 
 - Pubblicare la `v2.0.49` col consenso di Francesco; commento di adozione sulla #267 (reinstallare `tassullo-app-shell`, non rompe).
 
+## 2026-12-19 — v2.0.49 pubblicata, #267 chiusa
+
+Francesco: «unisci pure appena la CI è verde» e aggiornare le due sessioni alla 49. PR #268 unita con CI verde (`c06efed`); la `Closes` ha chiuso la #267.
+
+- Etichetta annotata `v2.0.49` su `c06efed`, push della sola etichetta.
+- Verifica da fuori: alla `v2.0.49` rispondono 200 `registry.json` e `public/r/tassullo-app-shell.json`, con dentro `distanzaRail` e `STACCO_RAIL`; `shadcn view …/tassullo-app-shell#v2.0.49` risolve.
+- Commento di adozione sulla #267: reinstallare `tassullo-app-shell`, provare la densità touch a colonna chiusa. Non rompe.
+- Avvisate le sessioni di Anagrafe e Studio: adottare la `v2.0.49` invece della 48, demo prima di unire. Studio farà nello stesso passo «Amministrazione» → «Admin» con `ShieldIcon` e Documentazione con `FileTextIcon` (deciso con Francesco nella sua sessione).
+
+#### Aperti
+
+- Anagrafe e Studio: PR di adozione della `v2.0.49`, demo a Francesco prima di unire.
+
