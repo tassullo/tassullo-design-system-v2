@@ -16241,3 +16241,9 @@ Due difetti usciti adottando la `v2.0.56`; Francesco ha chiesto di correggerli.
 #### Aperti
 
 - `--solo-stile` non legge l'indice, quindi segnala anche i file installati. Non è usato in nessuna CI.
+
+#### Pubblicata
+
+- PR #296 unita dopo il sì di Francesco, CI verde; tag `v2.0.57`. Da fuori l'indice e i due item cambiati sono identici ai sorgenti.
+- `test:a11y` 3176 scansioni senza violazioni, `test:webkit` 59 su 59.
+- La `v2.0.56` è in produzione nelle tre app (commit sulla #291). Passano ora alla `v2.0.57`: tutte per `tassullo-controllo`, Studio anche per `requisiti-password`.
