@@ -79,7 +79,8 @@ import { Badge } from '@/registry/tassullo/ui/badge'
  * - Conta lo spazio nella fascia, non la larghezza dello schermo. Sotto
  *   `@md` (448px di fascia) i livelli intermedi del percorso si raccolgono
  *   nell'ellissi «…», che apre un menu per raggiungerli, e le azioni entrano
- *   tutte nel menu «⋮». Sopra, restano bottoni quelle che ci stanno lasciando
+ *   tutte nel menu «⋮». Sopra, l'ellissi compare quando il percorso non ci sta
+ *   intero, e restano bottoni quelle che ci stanno lasciando
  *   leggibile il nome della pagina. La fascia resta sempre su una riga.
  * - Un conteggio accanto al nome della pagina — «Segnalazioni da smistare 4»
  *   — va nel titolo dell'ultimo livello, in un `Badge variant="secondary"` con
@@ -354,6 +355,135 @@ export const AzioniCheNonCiStannoProva: Story = {
       riquadro.style.width = ''
     }
   },
+}
+
+const VARIANTE_SISTEMA = {
+  percorso: [
+    { titolo: 'Sistemi', href: '#' },
+    { titolo: 'Rasatura armata', href: '#' },
+    { titolo: 'Variante con rete' },
+  ],
+  azioni: [
+    { titolo: 'Modifica', icona: PencilIcon },
+    { titolo: 'Aggiorna', icona: RefreshCwIcon },
+    { titolo: 'Stampa', icona: PrinterIcon },
+    { titolo: 'Elimina', icona: Trash2Icon, ruolo: 'distruttiva' },
+  ],
+} satisfies Partial<PageHeaderProps>
+
+/**
+ * Tre livelli e quattro azioni in una fascia da 576px. Il percorso non ci sta
+ * intero: il livello di mezzo si raccoglie nell'ellissi, e il nome della
+ * pagina si legge.
+ */
+export const PercorsoCheNonCiSta: Story = {
+  name: 'Percorso che non ci sta',
+  args: VARIANTE_SISTEMA,
+  render: (args) => (
+    <Banco larghezza="max-w-xl" didascalia="Fascia da 576px — il livello di mezzo è nell'ellissi.">
+      <PageHeader {...args} />
+    </Banco>
+  ),
+}
+
+// Tutte le larghezze da 1100 a 380, nelle due densità, con le azioni e senza,
+// con nomi corti e lunghi: finché c'è un bottone, il nome della pagina non
+// scende sotto i 160px (o la sua larghezza, se è più corto), l'ellissi c'è
+// quando il percorso non ci sta intero e solo allora, stringendo e allargando.
+// I bottoni nascosti si riconoscono dalla classe: `visibility` è animata, e
+// letta a metà animazione darebbe una forma che non esiste.
+const provaPercorso: Story['play'] = async ({ canvasElement, args }) => {
+  const fascia = await waitFor(() => {
+    const f = canvasElement.querySelector<HTMLElement>('[data-slot="page-header-bar"]')
+    expect(f?.querySelector('[data-slot="breadcrumb-page"]')).toBeTruthy()
+    return f!
+  })
+  await document.fonts.ready
+  const riquadro = fascia.parentElement!
+  const nav = fascia.querySelector<HTMLElement>('[data-slot="breadcrumb"]')!
+  const pagina = nav.querySelector<HTMLElement>('[data-slot="breadcrumb-page"]')!
+  const ellissi = nav.querySelector('[data-slot="breadcrumb-ellipsis"]')!
+  const conEllissi = () => ellissi.getClientRects().length > 0
+  const interi = () => pagina.scrollWidth - pagina.clientWidth <= 1
+  try {
+    for (const densita of ['normale', 'touch']) {
+      riquadro.dataset.density = densita
+      // Larghissima: il percorso è intero, e si legge quanto vorrebbe.
+      riquadro.style.width = '2400px'
+      let voluta = 0
+      await waitFor(() => {
+        expect(conEllissi(), densita).toBe(false)
+        expect(interi(), densita).toBe(true)
+        voluta = pagina.getBoundingClientRect().right - nav.getBoundingClientRect().left
+      })
+      const forme = new Set<string>()
+      const larghezze = Array.from({ length: 37 }, (_, i) => 1100 - i * 20)
+      for (const w of [...larghezze, ...larghezze.toReversed()]) {
+        riquadro.style.width = `${w}px`
+        await new Promise((r) => setTimeout(r, 30))
+        const dove = `${densita} ${w}px`
+        await waitFor(() => {
+          const fine = pagina.getBoundingClientRect().right
+          const nome = pagina.getBoundingClientRect().width
+          const bottoni = [...fascia.querySelectorAll<HTMLElement>('[data-slot="page-header-azioni"] > *')]
+            .filter((b) => !b.classList.contains('invisible'))
+          for (const b of bottoni) expect(b.getBoundingClientRect().left, dove).toBeGreaterThanOrEqual(fine)
+          // Con le azioni già tutte nel menu non c'è più niente da togliere: il
+          // nome ha ciò che resta.
+          if (bottoni.length > 1 && !interi()) {
+            expect(nome, `${dove}: nome della pagina`).toBeGreaterThanOrEqual(159)
+          }
+          // Sopra i 448px di fascia l'ellissi c'è se, e solo se, il percorso
+          // non sta intero nel posto che ha. A meno di un pixel non si giudica.
+          const avanza = nav.getBoundingClientRect().width - voluta
+          if (w >= 520 && Math.abs(avanza) > 1) expect(conEllissi(), `${dove}: ellissi`).toBe(avanza < 0)
+          if (w >= 520) forme.add(String(conEllissi()))
+        })
+      }
+      // L'ellissi compare anche dove la fascia è larga, non solo sul telefono.
+      if (args.azioni?.length) expect([...forme].sort().join(), densita).toContain('true')
+    }
+  } finally {
+    delete riquadro.dataset.density
+    riquadro.style.width = ''
+  }
+}
+
+const bancoProva = (args: PageHeaderProps) => (
+  <Banco didascalia="Prova.">
+    <PageHeader {...args} />
+  </Banco>
+)
+
+export const PercorsoCheNonCiStaProva: Story = {
+  name: 'Percorso che non ci sta, prova',
+  tags: ['!dev', '!autodocs', 'webkit'],
+  args: VARIANTE_SISTEMA,
+  render: bancoProva,
+  play: provaPercorso,
+}
+
+export const PercorsoSenzaAzioniProva: Story = {
+  name: 'Percorso senza azioni, prova',
+  tags: ['!dev', '!autodocs', 'webkit'],
+  args: { percorso: VARIANTE_SISTEMA.percorso, azioni: [] },
+  render: bancoProva,
+  play: provaPercorso,
+}
+
+export const PercorsoNomiLunghiProva: Story = {
+  name: 'Percorso coi nomi lunghi, prova',
+  tags: ['!dev', '!autodocs', 'webkit'],
+  args: {
+    azioni: VARIANTE_SISTEMA.azioni,
+    percorso: [
+      { titolo: 'Sistemi costruttivi', href: '#' },
+      { titolo: 'Consolidamento di volte e solai', href: '#' },
+      { titolo: 'Variante con rete in fibra di basalto e malta a base di calce' },
+    ],
+  },
+  render: bancoProva,
+  play: provaPercorso,
 }
 
 /**

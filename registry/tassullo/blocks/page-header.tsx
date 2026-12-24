@@ -297,6 +297,11 @@ export function FasciaIntestazione({
  *
  * Una soglia sola copre le otto celle, dove una regola sulla finestra
  * dovrebbe ramificarsi per densità.
+ *
+ * Sopra la soglia gli intermedi si raccolgono nei puntini anche quando il
+ * percorso **non ci sta intero** accanto alle azioni: la soglia da sola non sa
+ * quanti bottoni ci sono né quanto sono lunghi i nomi, e il nome della pagina,
+ * che è il solo a stringersi, sparirebbe.
  */
 function Collegamento({ l }: { l: LivelloPercorso }) {
   return (
@@ -306,13 +311,16 @@ function Collegamento({ l }: { l: LivelloPercorso }) {
   )
 }
 
-function Percorso({ livelli }: { livelli: LivelloPercorso[] }) {
+function Percorso({ livelli, ripiegato }: { livelli: LivelloPercorso[]; ripiegato: boolean }) {
   const ultimo = livelli[livelli.length - 1]!
   const primo = livelli.length > 1 ? livelli[0]! : undefined
   const intermedi = livelli.slice(1, -1)
 
   return (
-    <Breadcrumb className="min-w-0 flex-1">
+    <Breadcrumb
+      data-ripiegato={ripiegato ? "" : undefined}
+      className="group/percorso min-w-0 flex-1"
+    >
       <BreadcrumbList className="flex-nowrap">
         {primo ? (
           <>
@@ -325,7 +333,7 @@ function Percorso({ livelli }: { livelli: LivelloPercorso[] }) {
 
         {intermedi.length > 0 ? (
           <>
-            <BreadcrumbItem className="shrink-0 @md/fascia:hidden">
+            <BreadcrumbItem className="shrink-0 @md/fascia:hidden group-data-ripiegato/percorso:inline-flex">
               {/*
                * **I livelli nascosti restano raggiungibili.** Il `…` non è un
                * segnaposto: è il grilletto di un menu che contiene i livelli
@@ -357,13 +365,13 @@ function Percorso({ livelli }: { livelli: LivelloPercorso[] }) {
                 </DropdownMenuContent>
               </DropdownMenu>
             </BreadcrumbItem>
-            <BreadcrumbSeparator className="shrink-0 @md/fascia:hidden" />
+            <BreadcrumbSeparator className="shrink-0 @md/fascia:hidden group-data-ripiegato/percorso:flex" />
             {intermedi.map((l, i) => (
               <Fragment key={`livello-${i}`}>
-                <BreadcrumbItem className="hidden shrink-0 @md/fascia:inline-flex">
+                <BreadcrumbItem className="hidden shrink-0 @md/fascia:inline-flex group-data-ripiegato/percorso:hidden">
                   <Collegamento l={l} />
                 </BreadcrumbItem>
-                <BreadcrumbSeparator className="hidden shrink-0 @md/fascia:flex" />
+                <BreadcrumbSeparator className="hidden shrink-0 @md/fascia:flex group-data-ripiegato/percorso:hidden" />
               </Fragment>
             ))}
           </>
@@ -380,53 +388,91 @@ function Percorso({ livelli }: { livelli: LivelloPercorso[] }) {
 /** Sotto questa larghezza utile della fascia (`@md`, 28rem) le azioni stanno tutte nel menu. */
 const FASCIA_STRETTA = 448
 
-/** La larghezza che il percorso vorrebbe per farsi leggere intero, anche se ora è troncato. */
-function larghezzaPercorso(ancora: HTMLElement): number {
-  const lista = ancora.querySelector('[data-slot="breadcrumb-list"]')
-  const primo = lista?.firstElementChild
-  const ultimo = lista?.lastElementChild
-  if (!primo || !ultimo) return 0
-  const pagina = ultimo.querySelector('[data-slot="breadcrumb-page"]')
-  const nascosto = pagina ? pagina.scrollWidth - pagina.clientWidth : 0
-  return ultimo.getBoundingClientRect().right - primo.getBoundingClientRect().left + nascosto
+/** La larghezza sotto la quale il nome della pagina non scende finché ci sono bottoni da togliere. */
+const NOME_MINIMO = 160
+
+/**
+ * Le larghezze che il percorso chiede: `intero`, con tutti i livelli e il nome
+ * della pagina per esteso; `minimo`, con gli intermedi nei puntini e il nome
+ * troncato a `NOME_MINIMO`.
+ *
+ * Si misurano le due forme a turno, con il percorso lasciato libero di
+ * allargarsi, e poi si rimette tutto com'era: così l'esito non dipende da come
+ * il percorso si presenta adesso, e stringendo o allargando la fascia si
+ * arriva alla stessa forma.
+ */
+function misuraPercorso(nav: HTMLElement): { intero: number; minimo: number } {
+  const pagina = nav.querySelector('[data-slot="breadcrumb-page"]')
+  if (!pagina) return { intero: 0, minimo: 0 }
+
+  const ripiegato = nav.hasAttribute("data-ripiegato")
+  const flex = nav.style.flex
+  nav.style.flex = "0 0 max-content"
+  nav.removeAttribute("data-ripiegato")
+  const intero = nav.getBoundingClientRect().width
+  nav.setAttribute("data-ripiegato", "")
+  const nome = pagina.getBoundingClientRect().width
+  const minimo = nav.getBoundingClientRect().width - Math.max(0, nome - NOME_MINIMO)
+  if (!ripiegato) nav.removeAttribute("data-ripiegato")
+  nav.style.flex = flex
+  return { intero, minimo }
 }
 
 /**
- * Quante azioni restano bottoni, e quali: gli indici di quelle che vanno nel
- * menu «⋮».
+ * Come si dispone la fascia: gli indici delle azioni che vanno nel menu «⋮», e
+ * se i livelli intermedi del percorso si raccolgono nei puntini.
  *
- * Escono dalla fascia **una alla volta, dall'ultima dell'elenco alla prima**; la
- * primaria esce dopo tutte le altre, dovunque sia scritta. Al percorso resta la
- * larghezza che gli serve, fino a metà dello spazio: un nome di pagina più
- * lungo si tronca, o svuoterebbe la fascia delle azioni.
+ * Le due cose si decidono **insieme**, dalle stesse misure. Decise ognuna per
+ * conto suo, il percorso guarderebbe il posto che i bottoni occupavano prima, e
+ * si correggerebbe un fotogramma dopo.
+ *
+ * Le azioni escono dalla fascia **una alla volta, dall'ultima dell'elenco alla
+ * prima**; la primaria esce dopo tutte le altre, dovunque sia scritta. Al
+ * percorso resta la larghezza che gli serve, fino a metà dello spazio: un nome
+ * di pagina più lungo si tronca, o svuoterebbe la fascia delle azioni. La metà
+ * si supera solo se non basta al nome della pagina per restare leggibile.
  */
-function indiciNelMenu(ancora: HTMLElement, riga: HTMLElement, azioni: AzionePagina[]): number[] {
+function disponi(
+  ancora: HTMLElement,
+  contenuto: HTMLElement,
+  azioni: AzionePagina[],
+): { menu: number[]; ripiegato: boolean } {
+  const nav = contenuto.querySelector<HTMLElement>('[data-slot="breadcrumb"]')
+  const riga = contenuto.querySelector<HTMLElement>('[data-slot="page-header-azioni"]')
+  const { intero, minimo } = nav ? misuraPercorso(nav) : { intero: 0, minimo: 0 }
+  const posto = ancora.clientWidth
+  // Mezzo pixel di tolleranza: `clientWidth` è arrotondata, le altre no.
+  const esito = (menu: number[], occupato: number) => ({ menu, ripiegato: intero > posto - occupato + 0.5 })
+  if (!riga) return esito([], 0)
+
+  const larghezze = [...riga.children].map((c) => c.getBoundingClientRect().width)
+  const spazio = parseFloat(getComputedStyle(riga).columnGap) || 0
+  const menu = (larghezze[azioni.length] ?? 0) + spazio
   const tutte = azioni.map((_, i) => i)
+
   const fascia = ancora.closest('[data-slot="page-header-bar"]') ?? ancora
   const stileFascia = getComputedStyle(fascia)
   const utile =
     fascia.clientWidth - parseFloat(stileFascia.paddingLeft) - parseFloat(stileFascia.paddingRight)
   // `!(… >= …)`: senza un layout, come in un test con jsdom, le misure non sono numeri.
-  if (!(utile >= FASCIA_STRETTA)) return tutte
+  if (!(utile >= FASCIA_STRETTA)) return esito(tutte, menu)
 
-  const larghezze = [...riga.children].map((c) => c.getBoundingClientRect().width)
-  const menu = larghezze[azioni.length] ?? 0
-  const spazio = parseFloat(getComputedStyle(riga).columnGap) || 0
-  const posto = ancora.clientWidth
-  const percorso = Math.min(larghezzaPercorso(ancora), posto / 2)
-
+  const percorso = Math.min(intero, Math.max(posto / 2, minimo))
   const uscita = [
     ...tutte.filter((i) => azioni[i]!.ruolo !== "primaria").reverse(),
     ...tutte.filter((i) => azioni[i]!.ruolo === "primaria").reverse(),
   ]
   for (let n = 0; n < uscita.length; n++) {
-    const fuori = uscita.slice(n)
-    const occupato = fuori.reduce((somma, i) => somma + larghezze[i]! + spazio, 0)
-    if (percorso + occupato + (n > 0 ? menu + spazio : 0) <= posto) {
-      return uscita.slice(0, n).sort((x, y) => x - y)
+    const occupato =
+      uscita.slice(n).reduce((somma, i) => somma + larghezze[i]! + spazio, 0) + (n > 0 ? menu : 0)
+    if (percorso + occupato <= posto) {
+      return esito(
+        uscita.slice(0, n).sort((x, y) => x - y),
+        occupato,
+      )
     }
   }
-  return tutte
+  return esito(tutte, menu)
 }
 
 /**
@@ -453,35 +499,14 @@ function indiciNelMenu(ancora: HTMLElement, riga: HTMLElement, azioni: AzionePag
  * `<a>` metterebbe `type="button"` sul collegamento. Disabilitata, torna un
  * `Button` spento: un collegamento non ha uno stato disabilitato.
  */
-function Azioni({ azioni, ancora }: { azioni: AzionePagina[]; ancora: HTMLElement }) {
-  const [riga, setRiga] = useState<HTMLElement | null>(null)
-  // Gli indici come testo: un valore primitivo, che React confronta da sé e
-  // che non fa ripartire il render quando la misura dà lo stesso esito.
-  const [menu, setMenu] = useState("")
-
-  // A ogni render: un titolo, un'azione o un livello del percorso possono
-  // essere cambiati. Prima che il browser dipinga, quindi senza sfarfallio.
-  useLayoutEffect(() => {
-    if (!riga) return
-    const misura = () => setMenu(indiciNelMenu(ancora, riga, azioni).join())
-    misura()
-    if (typeof ResizeObserver === "undefined") return
-    // La fascia che si stringe, la densità e il carattere che cambiano i bottoni.
-    const osservatore = new ResizeObserver(misura)
-    osservatore.observe(ancora)
-    for (const bottone of riga.children) osservatore.observe(bottone)
-    return () => osservatore.disconnect()
-  })
-
+function Azioni({ azioni, indici }: { azioni: AzionePagina[]; indici: number[] }) {
   if (azioni.length === 0) return null
-  const indici = menu === "" ? [] : menu.split(",").map(Number)
   const nelMenu = azioni.filter((_, i) => indici.includes(i))
   // `transition-none`: il bottone anima ogni proprietà, `visibility` compresa, e
   // resterebbe in vista sopra gli altri per la durata dell'animazione.
   const nascosta = "invisible absolute top-0 right-0 transition-none"
   return (
     <div
-      ref={setRiga}
       data-slot="page-header-azioni"
       className="relative ml-auto flex shrink-0 items-center gap-2"
     >
@@ -549,6 +574,62 @@ function Azioni({ azioni, ancora }: { azioni: AzionePagina[]; ancora: HTMLElemen
           ))}
         </DropdownMenuContent>
       </DropdownMenu>
+    </div>
+  )
+}
+
+/** Ciò che la pagina rende nella fascia: il titolo nascosto, il percorso, le azioni. */
+function Contenuto({
+  percorso,
+  azioni,
+  nome,
+  ancora,
+}: {
+  percorso: LivelloPercorso[]
+  azioni: AzionePagina[]
+  nome: ReactNode
+  ancora: HTMLElement
+}) {
+  const [contenuto, setContenuto] = useState<HTMLElement | null>(null)
+  // Gli indici come testo: valori primitivi, che React confronta da sé e che
+  // non fanno ripartire il render quando la misura dà lo stesso esito.
+  const [menu, setMenu] = useState("")
+  const [ripiegato, setRipiegato] = useState(false)
+
+  // A ogni render: un titolo, un'azione o un livello del percorso possono
+  // essere cambiati. Prima che il browser dipinga, quindi senza sfarfallio.
+  useLayoutEffect(() => {
+    if (!contenuto) return
+    const misura = () => {
+      const esito = disponi(ancora, contenuto, azioni)
+      setMenu(esito.menu.join())
+      setRipiegato(esito.ripiegato)
+    }
+    misura()
+    if (typeof ResizeObserver === "undefined") return
+    // La fascia che si stringe, la densità e il carattere che cambiano le
+    // larghezze: dei bottoni, e dei livelli del percorso quando non ce ne sono.
+    const osservatore = new ResizeObserver(misura)
+    osservatore.observe(ancora)
+    for (const e of contenuto.querySelectorAll(
+      '[data-slot="page-header-azioni"] > *, [data-slot="breadcrumb-item"]',
+    )) {
+      osservatore.observe(e)
+    }
+    return () => osservatore.disconnect()
+  })
+
+  return (
+    /*
+     * `contents` non è un riquadro: il `div` sparisce dal layout e i figli
+     * restano figli diretti della fascia, cioè elementi flex come se il
+     * contenitore non ci fosse. Serve solo a dare un nome nel DOM a ciò che una
+     * pagina ha dichiarato — e a poterlo contare.
+     */
+    <div ref={setContenuto} data-slot="page-header-content" className="contents">
+      {nome ? <h1 className="sr-only">{nome}</h1> : null}
+      {percorso.length > 0 ? <Percorso livelli={percorso} ripiegato={ripiegato} /> : null}
+      <Azioni azioni={azioni} indici={menu === "" ? [] : menu.split(",").map(Number)} />
     </div>
   )
 }
@@ -623,18 +704,5 @@ export function PageHeader({
   if (!nodo) return null
 
   const nome = titolo ?? percorso[percorso.length - 1]?.titolo
-  return createPortal(
-    /*
-     * `contents` non è un riquadro: il `div` sparisce dal layout e i figli
-     * restano figli diretti della fascia, cioè elementi flex come se il
-     * contenitore non ci fosse. Serve solo a dare un nome nel DOM a ciò che una
-     * pagina ha dichiarato — e a poterlo contare.
-     */
-    <div data-slot="page-header-content" className="contents">
-      {nome ? <h1 className="sr-only">{nome}</h1> : null}
-      {percorso.length > 0 ? <Percorso livelli={percorso} /> : null}
-      <Azioni azioni={azioni} ancora={nodo} />
-    </div>,
-    nodo,
-  )
+  return createPortal(<Contenuto percorso={percorso} azioni={azioni} nome={nome} ancora={nodo} />, nodo)
 }

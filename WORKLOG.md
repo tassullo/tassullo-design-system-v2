@@ -16178,3 +16178,24 @@ Difetto trovato dalla sessione di Anagrafe durante l'adozione della `v2.0.53`; F
 - `page-header`: secondo Anagrafe, con tre livelli e quattro azioni fra 780 e 820px il nome della pagina si taglia o sparisce. Da riprodurre.
 
 **Pubblicata.** PR `tassullo/tassullo-design-system-v2#289` unita con la CI verde; etichetta `v2.0.54` su `a8e821b`. Verificata da fuori: indice 200, `tassullo-campo-numero` identico a quello del repo, `shadcn view` risolve e contiene la correzione.
+
+## 2026-12-24 — `page-header`: il nome della pagina non sparisce più
+
+Difetto segnalato dalla sessione di Anagrafe; Francesco ha dato il via. Ragionamento in `docs/DECISIONI.md` §120.
+
+- `blocks/page-header.tsx`: l'ellissi del percorso compare anche sopra i 448px quando serve; il nome della pagina ha un minimo di 160px, a spese delle azioni.
+- Scena «Percorso che non ci sta» e tre prove che stringono e allargano la fascia nelle due densità, anche in WebKit.
+
+**Test.** Due prove su tre sono rosse sul codice di prima; la terza, senza azioni, passava già. `test:a11y` 768 scene, 3072 scansioni, 0 violazioni; `test:webkit` 59 su 59; statici, lint e build verdi.
+
+**Un giro di gate rosso, e perché.** Il primo `test:a11y` ha dato una prova rossa in tre passate su quattro: percorso e bottoni si misuravano separatamente e il percorso si correggeva un passo dopo. Ora decide una funzione sola. La prova non confronta più le forme viste stringendo e allargando, ma una regola che vale a ogni larghezza: l'ellissi c'è se e solo se il percorso non ci sta.
+
+**Due cose sulle prove.** `visibility` dei bottoni è animata: letta a metà dà una forma che non esiste, quindi si guarda la classe. E una scena costruita da una funzione perde le etichette, perché Storybook le legge dal testo del file: WebKit rispondeva «no tests».
+
+**Adozioni.** Anagrafe (`584a9583`), Studio (`0aebd4d`) e Officina (`3490ee6`) sono in produzione con la `v2.0.54`. Nelle app ci sono gli elenchi dei valori da ricontrollare per il difetto del campo numerico.
+
+**Nota per le app.** Da reinstallare `tassullo-page-header`. Non rompe, nessuna prop nuova.
+
+#### Aperti
+
+- `tassullo-controllo` che non riprova se l'indice del registry non si legge (voce precedente).

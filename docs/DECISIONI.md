@@ -4717,3 +4717,19 @@ Ogni causa è stata cercata nel codice prima di correggere; le cinque prove nuov
 **Perché le prove non l'avevano visto.** Il `Tab` di `userEvent` seleziona dopo il fuoco, come WebKit: con quello il difetto non si riproduce. La prova nuova rifà l'ordine di Chromium. Un comportamento che dipende dall'ordine fra fuoco e selezione si misura con un tasto vero.
 
 **Limite.** Se è il codice a fare `campo.focus()` e subito dopo `campo.select()`, la riscrittura arriva dopo e la selezione si perde ancora. Chiudere anche questo vorrebbe `flushSync` nell'evento di fuoco, che React rifiuta quando il fuoco arriva da `autoFocus`. Nessuna app l'ha chiesto.
+
+## 120. `tassullo-page-header`: il nome della pagina non sparisce accanto alle azioni (2026-12-24)
+
+**Il difetto.** Con tre livelli e quattro azioni, a fascia media, il nome della pagina si tagliava o spariva. Segnalato da Anagrafe sulla `v2.0.53`; riprodotto nella scena: a 500px in touch restavano 21px di nome su 113, a 550px in normale 64 su 105.
+
+**La causa.** È la regola di §112: al percorso si lasciava al più metà dello spazio, e dentro quella metà solo il nome della pagina si stringe. I livelli di mezzo, in vista da 448px in su, la occupavano.
+
+**La correzione**, due regole in quest'ordine:
+1. se il percorso non ci sta intero, i livelli di mezzo vanno nell'ellissi «…», come già sotto `@md`: restano raggiungibili dal menu;
+2. se il nome avrebbe comunque meno di 160px, il percorso supera la metà e un'altra azione va nel menu.
+
+**La misura non dipende dalla forma che c'è.** Le due larghezze del percorso si prendono lasciandolo libero di allargarsi, con e senza ellissi, e poi si rimette tutto: stringendo o allargando si arriva alla stessa forma.
+
+**Azioni e percorso si decidono in una misura sola** (`disponi`). La prima stesura aveva due misure, una per i bottoni e una per il percorso: a sei larghezze su 128 la fascia passava per una forma sbagliata prima di fermarsi, perché il percorso guardava il posto dei bottoni di prima. L'ha trovato il gate, con una prova che in locale da sola passava. Con la misura unica le forme di passaggio sono zero, anche col processore rallentato 12 volte.
+
+**Limite.** Quando le azioni sono già tutte nel menu e il primo livello è lungo, il nome ha ciò che resta: «Sistemi costruttivi» a 440px in touch lascia 98px. Succedeva anche prima.
