@@ -4673,3 +4673,15 @@ Ogni causa è stata cercata nel codice prima di correggere; le cinque prove nuov
 **`sticky` e non `fixed`.** Occupa il suo posto in fondo all'area della pagina, quindi il contenuto non le finisce sotto, nei due modi `scorre` e `riempie`. Scrive la propria altezza in `--barra-navigazione-alta` sulla radice: la usano `tassullo-barra-salva` (ci si appoggia sopra), i toast in basso, la colonna laterale e l'elenco di `tassullo-elenco-dettaglio`. Senza barra la variabile non c'è e vale zero.
 
 **Limiti.** A 320px con cinque voci «Scansiona» in touch si tronca. L'area sicura degli iPhone vale solo se l'app dichiara `viewport-fit=cover`; non è stata provata su un iPhone vero.
+
+## 116. `tassullo-uscita-protetta`: «Lasciare la pagina?» (#249, Francesco, 2026-12-24)
+
+**Perché.** Una pagina con `tassullo-barra-salva` perde le modifiche se si esce senza salvare. Studio e Anagrafe si erano scritte ognuna lo stesso componente (`UscitaProtetta`, `AvvisoUscita`), con testi diversi. **Francesco ha confermato il blocco nuovo.**
+
+**La forma.** Fra due scelte («Resta», «Esci senza salvare») e tre (anche «Salva ed esci»), scelte le due: il salvataggio può fallire o trovare un campo obbligatorio vuoto, e allora bisogna comunque tornare alla pagina. Chi vuole salvare preme «Resta» e ha «Salva» in basso.
+
+**Il router resta fuori.** Il blocco riceve ciò che dà `useBlocker` (`state`, `proceed`, `reset`) e non importa react-router. Il confronto sul percorso sta nella chiamata dell'app: un cambio di `?tab=` non si ferma. Non c'è una funzione pronta per quel confronto: è una riga, ed esportarla dallo stesso file fa scattare `react-refresh` nel lint delle app.
+
+**Due particolari che le app avevano già pagato.** `ConfirmDialog` comunica la chiusura anche dopo la conferma: senza un segno, quella chiusura annullerebbe l'uscita appena ripartita. E se le modifiche si salvano a dialogo aperto, l'uscita chiesta prosegue da sola.
+
+**Anagrafe** ha una cosa in più che il blocco non prende: un registro di pagina di chi ha modifiche. Resta nell'app, che ne passa il risultato ad `attiva`.

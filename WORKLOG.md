@@ -16082,3 +16082,19 @@ Francesco ha confermato il pezzo nuovo e scelto la «variante A» fra tre, guard
 #### Aperti
 
 - Unire le PR del lotto 2 col via di Francesco, poi la versione nuova.
+
+## 2026-12-24 — Lotto 3, #249: l'uscita protetta
+
+Francesco ha confermato il blocco nuovo nella «variante A», a due scelte. Ragionamento in `docs/DECISIONI.md` §116.
+
+- `blocks/uscita-protetta.tsx`, item `tassullo-uscita-protetta`: `ConfirmDialog` più il blocco della navigazione e `beforeunload`.
+- Scena «Predefinito» e tre prove: «Resta», `Esc` ed «Esci senza salvare»; salvato a dialogo aperto; solo l'avviso del browser.
+
+**Test.** `check:statici` e build verdi; `test:a11y` 756 scene, 0 violazioni nelle quattro passate; `test:webkit` 56 su 56.
+
+**Nota per le app.** Studio: via `UscitaProtetta.tsx`, `useBlocker` nella pagina. Anagrafe: via il dialogo di `AvvisoUscita.tsx`, resta il suo registro delle modifiche.
+
+#### Aperti
+
+- Lotto 3: #262, il Supporto a pagina unica, in due PR.
+- Poi la versione nuova, e una sessione per ogni app che la adotta (chiesto da Francesco).
