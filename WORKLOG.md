@@ -16098,3 +16098,30 @@ Francesco ha confermato il blocco nuovo nella «variante A», a due scelte. Ragi
 
 - Lotto 3: #262, il Supporto a pagina unica, in due PR.
 - Poi la versione nuova, e una sessione per ogni app che la adotta (chiesto da Francesco).
+
+## 2026-12-24 — v2.0.52 pubblicata
+
+Il lotto 2 (#276, #273, #141, #140), unito e pubblicato col via di Francesco.
+
+- PR 281, 282, 283 e 284 unite a `main`; CI della 284 verde. La 285 (#249) spostata su `main` prima di cancellare il ramo della 284.
+- Etichetta annotata `v2.0.52` su `ad8c0e7`, push della sola etichetta.
+- Verifica da fuori: `registry.json` risponde 200; intestazione e calendario identici ai sorgenti dell'etichetta, guscio e barra di salvataggio col codice nuovo; `shadcn view …#v2.0.52` risolve per il guscio.
+- Commento di adozione su #276, #273, #141, #140.
+- Non rompe chi usa i blocchi. Da provare in Officina: la barra in basso su un iPhone vero.
+
+## 2026-12-24 — Lotto 3, #262 parte 1: il filo dei messaggi e la chiusura
+
+Francesco ha scelto la «variante A» per le note interne. Ragionamento in `docs/DECISIONI.md` §117.
+
+- `blocks/filo-messaggi.tsx`: `interna`, `modificabile`, `autore` facoltativo, `onModifica`.
+- `lib/supporto.ts`: `ChiusuraRichiesta`, `StatoVisibile`, `STATO_VISIBILE`, `statoVisibile`; `chiusura` in `Richiesta`, `note` in `RichiestaScheda`.
+- Scene «Note interne e modifica» e «Senza autore», due prove.
+
+**Test.** __GATE__
+
+**Nota per le app.** Anagrafe: via `FiloRisposte` e `CorreggiRisposta`, via `Chiusura`, `STATO_VISIBILE` e `statoVisibile` propri; risposte e note in un filo solo. `Risposta.autore` può mancare.
+
+#### Aperti
+
+- #262, parte 2: le pagine d'esempio.
+- Poi la versione nuova, e una sessione per ogni app.

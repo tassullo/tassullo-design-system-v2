@@ -18,6 +18,10 @@
  * `StatoCollegamento` per la pagina d'esempio dell'amministratore, dai tipi
  * propri di Anagrafe (`frontend/src/lib/supportoAnagrafe.ts` al commit
  * `5222bec8`) e dal contratto di `GET /api/supporto/stato`.
+ *
+ * Proposta #262: `chiusura`, `STATO_VISIBILE` e `statoVisibile`, coi nomi di
+ * Anagrafe (`supportoAnagrafe.ts` al commit `6549a173`). `STATO_RICHIESTA`
+ * resta com'era, per le app il cui server non manda la chiusura.
  */
 import {
   BugIcon,
@@ -65,6 +69,32 @@ export const STATO_RICHIESTA: Record<StatoRichiesta, { testo: string; tono: Tono
   chiusa: { testo: "Chiusa", tono: "success" },
 }
 
+/** Com'è finita una richiesta chiusa: dal motivo della chiusura della issue. */
+export type ChiusuraRichiesta = "risolta" | "non_si_fara"
+
+/** Lo stato come lo legge chi guarda: una richiesta chiusa dice com'è finita. */
+export type StatoVisibile = StatoRichiesta | ChiusuraRichiesta
+
+/**
+ * Il nome e il tono di ogni stato, con «Risolta» e «Non si farà». «Chiusa»
+ * resta per le richieste di cui il server non dice com'è finita.
+ *
+ * ```tsx
+ * const s = STATO_VISIBILE[statoVisibile(richiesta)]
+ * <Badge className={TONO[s.tono]}>{s.testo}</Badge>
+ * ```
+ */
+export const STATO_VISIBILE: Record<StatoVisibile, { testo: string; tono: Tono }> = {
+  ...STATO_RICHIESTA,
+  risolta: { testo: "Risolta", tono: "success" },
+  non_si_fara: { testo: "Non si farà", tono: "neutro" },
+}
+
+/** La chiave di `STATO_VISIBILE` di una richiesta. */
+export function statoVisibile(richiesta: Pick<Richiesta, "stato" | "chiusura">): StatoVisibile {
+  return richiesta.stato === "chiusa" ? (richiesta.chiusura ?? "chiusa") : richiesta.stato
+}
+
 /** Il nome, la frase che lo spiega e l'icona di ogni tipo. */
 export const TIPO_RICHIESTA: Record<
   TipoRichiesta,
@@ -88,11 +118,11 @@ export type DatiRichiesta = {
   screenshot: File[]
 }
 
-/** Una risposta a una richiesta. */
+/** Una risposta a una richiesta, o una nota interna. */
 export interface Risposta {
   id: number | string
-  /** Chi ha risposto. */
-  autore: string
+  /** Chi ha risposto. A chi ha scritto la richiesta il server può non dirlo. */
+  autore?: string
   testo: string
   /** Data e ora ISO, col fuso. */
   creato_il: string
@@ -106,6 +136,8 @@ export interface Richiesta {
   titolo: string
   descrizione: string
   stato: StatoRichiesta
+  /** Com'è finita, se è chiusa e il server lo dice. */
+  chiusura?: ChiusuraRichiesta | null
   /** Data e ora ISO, col fuso. */
   creato_il: string
   /** Chi l'ha scritta: lo mostra l'elenco dell'amministratore. */
@@ -196,6 +228,8 @@ export interface DettagliTecnici {
 /** La scheda di una richiesta: la riga, le risposte, gli screenshot e, per l'amministratore, i dettagli tecnici. */
 export interface RichiestaScheda extends Richiesta, DettagliTecnici {
   risposte: Risposta[]
+  /** Le note interne: il server le manda solo all'amministratore. */
+  note?: Risposta[]
   /** Gli screenshot nell'ordine in cui sono stati allegati. */
   screenshot: { id: number | string; nome?: string | null }[]
   /** Gli screenshot tolti dopo la chiusura: la scheda dice che c'erano. */
