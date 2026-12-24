@@ -69,10 +69,11 @@ export type ElencoDettaglioProps = {
 // d'introduzione, un bottone), il blocco misura dove comincia davvero e
 // toglie anche quello. Con `altezza="finestra"` non lo toglie: l'altezza è
 // quella scritta qui, e la si vede intera quando l'elenco si è fermato.
+// La barra di navigazione in basso del guscio, sul telefono, si toglie sempre.
 const FERMO = {
-  niente: { classe: "@xl/elenco-dettaglio:top-4", alto: "calc(100svh - var(--spacing) * 12)" },
-  fascia: { classe: "@xl/elenco-dettaglio:top-16", alto: "calc(100svh - var(--spacing) * 28)" },
-  "fascia-e-tab": { classe: "@xl/elenco-dettaglio:top-28", alto: "calc(100svh - var(--spacing) * 42)" },
+  niente: { classe: "@xl/elenco-dettaglio:top-4", alto: "calc(100svh - var(--barra-navigazione-alta, 0px) - var(--spacing) * 12)" },
+  fascia: { classe: "@xl/elenco-dettaglio:top-16", alto: "calc(100svh - var(--barra-navigazione-alta, 0px) - var(--spacing) * 28)" },
+  "fascia-e-tab": { classe: "@xl/elenco-dettaglio:top-28", alto: "calc(100svh - var(--barra-navigazione-alta, 0px) - var(--spacing) * 42)" },
 }
 
 /**
@@ -107,7 +108,7 @@ export function ElencoDettaglio({
   const alto =
     altezza === "finestra" || sopra === null
       ? fermo.alto
-      : `min(${fermo.alto}, calc(100svh - ${sopra}px - var(--spacing) * 12))`
+      : `min(${fermo.alto}, calc(100svh - var(--barra-navigazione-alta, 0px) - ${sopra}px - var(--spacing) * 12))`
   return (
     <div
       ref={cornice}

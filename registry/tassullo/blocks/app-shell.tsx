@@ -86,12 +86,15 @@ import type {
   ReactElement,
   ReactNode,
 } from "react"
-import { createContext, useContext, useEffect, useRef, useState } from "react"
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
+import { mergeProps } from "@base-ui/react/merge-props"
+import { useRender } from "@base-ui/react/use-render"
 import { CheckIcon, ChevronRightIcon, ChevronsUpDownIcon, LogOutIcon } from "lucide-react"
 
 import { cn } from "cn"
 import { Avatar, AvatarFallback, AvatarImage } from "@/registry/tassullo/ui/avatar"
+import { Badge } from "@/registry/tassullo/ui/badge"
 import {
   Collapsible,
   CollapsibleContent,
@@ -175,6 +178,13 @@ export type VoceNav = {
   disabilitata?: boolean
   badge?: ReactNode
   render?: ReactElement
+  /**
+   * La voce sta anche nella barra in basso, sul telefono. Con `"principale"`
+   * è l'azione principale, in arancio: una sola. Vuole l'icona e un titolo
+   * corto, di una parola. Basta una voce con `inBarra` perché la barra ci
+   * sia; se sono più di cinque, si vedono le prime cinque.
+   */
+  inBarra?: boolean | "principale"
 }
 
 /**
@@ -524,6 +534,118 @@ function Voci({
       })}
     </SidebarMenu>
   )
+}
+
+/** Una voce della barra in basso: l'icona, e sotto il suo nome. */
+function VoceInBarra({ voce }: { voce: VoceNav }) {
+  const Icona = voce.icona
+  const principale = voce.inBarra === "principale"
+  const attributi: ComponentProps<"button"> = {
+    "aria-current": voce.attiva ? "page" : undefined,
+    "aria-disabled": voce.disabilitata || undefined,
+    className: cn(
+      "relative flex h-12 w-full flex-col items-center justify-center gap-0.5 text-xs font-medium text-muted-foreground outline-hidden select-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset aria-disabled:pointer-events-none aria-disabled:opacity-50",
+      voce.attiva && "text-foreground",
+    ),
+    children: (
+      <>
+        {voce.attiva ? (
+          <span aria-hidden className="absolute top-0 h-0.5 w-8 rounded-full bg-primary" />
+        ) : null}
+        <span
+          className={cn(
+            "relative flex h-5 items-center justify-center",
+            principale && "rounded-md bg-primary px-2 text-primary-foreground",
+          )}
+        >
+          {Icona ? <Icona className="size-4" /> : null}
+          {voce.badge ? (
+            <Badge className="absolute -top-1 left-full -ml-1 h-3 min-w-3 px-0.5 text-xs tabular-nums">
+              {voce.badge}
+            </Badge>
+          ) : null}
+        </span>
+        <span className="max-w-full truncate">{voce.titolo}</span>
+      </>
+    ),
+  }
+  // Il `render` dell'app si fonde con questi attributi, come nella colonna:
+  // l'`onClick` di un collegamento del router parte come sempre.
+  return useRender({
+    defaultTagName: "button",
+    render: voce.render ?? (voce.href ? <a href={voce.href} /> : undefined),
+    props: mergeProps<"button">(voce.render || voce.href ? {} : { type: "button" }, attributi),
+  })
+}
+
+/** Quante voci stanno nella barra: di più, su un telefono i nomi si tagliano. */
+const VOCI_IN_BARRA = 5
+
+/**
+ * La barra di navigazione in basso, sul telefono. Le voci sono quelle della
+ * colonna segnate con `inBarra`; la colonna resta, col suo grilletto, per
+ * tutte le altre e per l'utente.
+ *
+ * È `sticky` e non `fixed`: occupa il suo posto in fondo alla pagina, quindi
+ * il contenuto non le finisce mai sotto. Scrive la propria altezza in
+ * `--barra-navigazione-alta` sulla radice, per ciò che si appoggia in fondo
+ * alla finestra: la barra di salvataggio, i toast, la colonna laterale.
+ */
+function BarraInBasso({ voci }: { voci: VoceNav[] }) {
+  const barra = useRef<HTMLElement>(null)
+  useLayoutEffect(() => {
+    const el = barra.current
+    if (!el) return
+    const radice = document.documentElement
+    const scrivi = () =>
+      radice.style.setProperty("--barra-navigazione-alta", `${el.offsetHeight}px`)
+    scrivi()
+    const osservatore = new ResizeObserver(scrivi)
+    osservatore.observe(el, { box: "border-box" })
+    return () => {
+      osservatore.disconnect()
+      radice.style.removeProperty("--barra-navigazione-alta")
+    }
+  }, [])
+  return (
+    <nav
+      ref={barra}
+      data-slot="barra-navigazione"
+      aria-label="Navigazione principale"
+      // Lo spazio del bordo in basso degli iPhone. Vale zero se la pagina non
+      // dichiara `viewport-fit=cover`.
+      style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
+      className={cn(
+        "sticky bottom-0 z-20 mt-auto shrink-0 border-t bg-card",
+        // L'ombra verso l'alto, che la stacca dalla pagina che le scorre sotto.
+        "before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-2 before:bg-linear-to-t before:from-black/5 before:to-transparent",
+        // Un campo raggiunto con Tab si ferma sopra la barra; se c'è anche la
+        // barra di salvataggio, sopra tutte e due.
+        "[html:has(&)]:scroll-pb-14 [html:has(&):has([data-slot=barra-salva-posto])]:scroll-pb-30",
+        // I toast in basso le stanno sopra. Con la barra di salvataggio il
+        // posto lo dà lei, che conta anche questa.
+        "[html:has(&):not(:has([data-slot=barra-salva]))_[data-sonner-toaster][data-y-position=bottom]]:mb-(--barra-navigazione-alta)!",
+      )}
+    >
+      <ul className="flex overflow-x-clip">
+        {voci.map((voce) => (
+          <li key={voce.titolo} className="min-w-0 flex-1">
+            <VoceInBarra voce={voce} />
+          </li>
+        ))}
+      </ul>
+    </nav>
+  )
+}
+
+/** La barra c'è solo sotto la soglia del guscio, e solo se una voce la chiede. */
+function NavigazioneInBasso({ sezioni }: { sezioni: SezioneNav[] }) {
+  const { isMobile } = useSidebar()
+  const voci = sezioni
+    .flatMap((sezione) => sezione.voci)
+    .filter((voce) => voce.inBarra)
+    .slice(0, VOCI_IN_BARRA)
+  return isMobile && voci.length > 0 ? <BarraInBasso voci={voci} /> : null
 }
 
 /** Le sezioni, una `SidebarGroup` ciascuna con la sua etichetta. */
@@ -1089,17 +1211,24 @@ export function AppShell({
                 <div
                   ref={setColonna}
                   data-slot="app-shell-colonna"
+                  // Sul telefono finisce sopra la barra in basso, se c'è.
+                  style={
+                    contenuto === "scorre"
+                      ? { height: "calc(100svh - var(--barra-navigazione-alta, 0px))" }
+                      : undefined
+                  }
                   className={cn(
                     "z-10 col-start-1 row-start-1 flex w-xs max-w-full shrink-0 flex-col justify-self-end border-l bg-card shadow-lg transition-opacity empty:hidden @4xl/guscio:z-auto @4xl/guscio:shadow-none",
                     // Sopra il contenuto, mentre un suo dato è in volo: si
                     // fa da parte, e ciò che copriva riceve il rilascio.
                     "has-data-trascina:pointer-events-none has-data-trascina:opacity-0 @4xl/guscio:has-data-trascina:pointer-events-auto @4xl/guscio:has-data-trascina:opacity-100",
-                    contenuto === "scorre" && "sticky top-0 -mt-12 h-svh self-start pt-12",
+                    contenuto === "scorre" && "sticky top-0 -mt-12 self-start pt-12",
                     contenuto === "riempie" && "min-h-0 self-stretch",
                   )}
                 />
               </div>
             </div>
+            <NavigazioneInBasso sezioni={sezioni} />
           </SidebarInset>
         </SidebarProvider>
       </IntestazioneProvider>

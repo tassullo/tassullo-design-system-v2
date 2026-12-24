@@ -1,17 +1,22 @@
-import { useRef, useState } from 'react'
+import { type ReactNode, useRef, useState } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn, screen, userEvent, waitFor, within } from 'storybook/test'
 import {
   AwardIcon,
   BracesIcon,
   CalculatorIcon,
+  ClipboardListIcon,
   FileTextIcon,
   FlaskConicalIcon,
   FolderTreeIcon,
+  HouseIcon,
+  InboxIcon,
   LibraryIcon,
   LifeBuoyIcon,
   ListIcon,
   ListTodoIcon,
+  PackageIcon,
+  ScanLineIcon,
   SendIcon,
   ShieldIcon,
   PencilIcon,
@@ -22,6 +27,7 @@ import {
   LogOutIcon,
   SettingsIcon,
   UserIcon,
+  WrenchIcon,
 } from 'lucide-react'
 
 import { apriCol } from '@/prove/apri'
@@ -40,6 +46,7 @@ import {
 } from '@/registry/tassullo/ui/dropdown-menu'
 import { Field, FieldGroup, FieldLabel } from '@/registry/tassullo/ui/field'
 import { Input } from '@/registry/tassullo/ui/input'
+import { Item, ItemContent, ItemDescription, ItemTitle } from '@/registry/tassullo/ui/item'
 import {
   Select,
   SelectContent,
@@ -50,6 +57,7 @@ import {
 } from '@/registry/tassullo/ui/select'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/registry/tassullo/ui/tabs'
 import { AppShell, ColonnaLaterale, type SezioneNav } from '@/registry/tassullo/blocks/app-shell'
+import { BarraSalva } from '@/registry/tassullo/blocks/barra-salva'
 import { SelettoreContesto, type VoceContesto } from '@/registry/tassullo/blocks/barra-contesto'
 import {
   PageHeader,
@@ -95,6 +103,9 @@ import {
  *   `badge` per un conteggio. Una sezione con `richiudibile` e la sua `icona`
  *   si apre e si chiude dal titolo, e le sue voci non mostrano l'icona: è la
  *   forma per una colonna con molte voci.
+ *   Con `inBarra` la voce sta anche nella barra in basso del telefono, e con
+ *   `inBarra: "principale"` è l'azione principale: per le app di campo, che
+ *   passano di continuo fra quattro o cinque pagine (scena «Barra in basso»).
  * - `utente` (`nome`, `cognome`, `email`, `ruolo`, `iniziali`) e
  *   `azioniUtente`, le voci del suo menu: `DropdownMenuItem` e separatori.
  * - `onEsci`: «Esci» a un clic in fondo alla colonna, sopra l'utente. È per i
@@ -666,6 +677,185 @@ export const DispositivoCondivisoTelefonoProva: Story = {
     await userEvent.click(within(pannello()!).getByRole('button', { name: 'Esci' }))
     expect(args.onEsci).toHaveBeenCalledTimes(1)
     await waitFor(() => expect(pannello()).not.toBeInTheDocument())
+  },
+}
+
+const SEZIONI_CAMPO: SezioneNav[] = [
+  {
+    voci: [
+      { titolo: 'Home', icona: HouseIcon, href: '#', inBarra: true },
+      { titolo: 'Lavori', icona: ClipboardListIcon, href: '#', badge: 3, attiva: true, inBarra: true },
+      { titolo: 'Scansiona', icona: ScanLineIcon, href: '#', inBarra: 'principale' },
+      { titolo: 'Impianti', icona: WrenchIcon, href: '#', inBarra: true },
+      { titolo: 'Smista', icona: InboxIcon, href: '#', badge: 12, inBarra: true },
+      { titolo: 'Ricambi', icona: PackageIcon, href: '#' },
+    ],
+  },
+]
+const LAVORI = [
+  'Cambio stampo',
+  'Taratura bilance',
+  'Collaudo linea B',
+  'Revisione muletto',
+  'Sostituzione filtri',
+  'Fermo compressore',
+  'Lubrificazione nastro',
+  'Aspirazione trucioli',
+]
+
+function PaginaDiCampo({ children }: { children?: ReactNode }) {
+  return (
+    <div className="flex flex-col gap-2">
+      <PageHeader percorso={[{ titolo: 'Lavori' }]} />
+      {LAVORI.map((lavoro, i) => (
+        <Item key={lavoro} variant="outline">
+          <ItemContent>
+            <ItemTitle>{lavoro}</ItemTitle>
+            <ItemDescription>Linea {(i % 3) + 1}, entro oggi</ItemDescription>
+          </ItemContent>
+        </Item>
+      ))}
+      {children}
+    </div>
+  )
+}
+
+/**
+ * Un'app che si usa in reparto, sul telefono: le voci segnate con `inBarra`
+ * stanno anche in una barra in basso, a un tocco dal pollice, e una di loro
+ * può essere l'azione principale. Le altre voci e l'utente restano nella
+ * colonna, che si apre dal grilletto. Sopra i 768px la barra non c'è: le
+ * stesse voci stanno nella colonna.
+ */
+export const BarraInBasso: Story = {
+  name: 'Barra in basso',
+  globals: { viewport: { value: 'telefono', isRotated: false } },
+  args: {
+    applicazione: 'Officina',
+    sezioni: SEZIONI_CAMPO,
+    utente: UTENTE,
+    children: <PaginaDiCampo />,
+  },
+}
+
+// Quanto salgono i toast in basso: si legge su un elenco finto, con gli
+// attributi di quello vero. Si crea fuori da `waitFor`, che si rilancia a ogni
+// modifica del documento: crearlo dentro sarebbe un ciclo senza fine.
+function elencoToast() {
+  const elenco = document.createElement('div')
+  elenco.setAttribute('data-sonner-toaster', '')
+  elenco.setAttribute('data-y-position', 'bottom')
+  // Come quello vero, fuori dal flusso: non deve allungare la pagina.
+  elenco.style.position = 'fixed'
+  document.body.append(elenco)
+  return {
+    margine: () => parseFloat(getComputedStyle(elenco).marginBottom),
+    togli: () => elenco.remove(),
+  }
+}
+const barraInBasso = () =>
+  document.querySelector<HTMLElement>('[data-slot="barra-navigazione"]')
+
+// Il ramo telefono, in touch: le voci, i bersagli, la voce attiva, il clic
+// dell'app, e che l'ultima riga della pagina non finisca sotto la barra.
+export const BarraInBassoProva: Story = {
+  name: 'Barra in basso, prova',
+  tags: ['!dev', '!autodocs'],
+  beforeEach: conSogliaMobile,
+  args: {
+    ...BarraInBasso.args,
+    sezioni: [
+      {
+        voci: SEZIONI_CAMPO[0].voci.map((voce) => ({
+          ...voce,
+          render: <a href="#" onClick={annulla} />,
+        })),
+      },
+    ],
+  },
+  play: async () => {
+    const radice = document.documentElement
+    const prima = radice.getAttribute('data-density')
+    radice.setAttribute('data-density', 'touch')
+    const toast = elencoToast()
+    try {
+      await waitFor(() => expect(barraInBasso()).toBeInTheDocument())
+      const barra = barraInBasso()!
+      const voci = within(barra).getAllByRole('link')
+      expect(voci.map((v) => v.textContent)).toEqual(['Home', '3Lavori', 'Scansiona', 'Impianti', '12Smista'])
+      await waitFor(() => voci.forEach((v) => expect(v.offsetHeight).toBe(72)))
+      expect(voci.filter((v) => v.getAttribute('aria-current') === 'page')).toEqual([voci[1]])
+
+      await userEvent.click(voci[2])
+      expect(clicDellApp.at(-1)).toBe('Scansiona')
+
+      // Ferma in fondo alla finestra, a pagina non scorsa e scorsa.
+      const inFondo = () => Math.abs(barra.getBoundingClientRect().bottom - window.innerHeight)
+      expect(inFondo()).toBeLessThan(1)
+      // L'altezza nuova arriva dall'osservatore, al fotogramma dopo il cambio
+      // di densità.
+      await waitFor(() => expect(toast.margine()).toBe(barra.offsetHeight))
+      window.scrollTo(0, radice.scrollHeight)
+      await waitFor(() => {
+        expect(inFondo()).toBeLessThan(1)
+        const ultima = screen.getByText('Aspirazione trucioli').getBoundingClientRect()
+        expect(ultima.bottom).toBeLessThan(barra.getBoundingClientRect().top)
+      })
+    } finally {
+      toast.togli()
+      window.scrollTo(0, 0)
+      if (prima === null) radice.removeAttribute('data-density')
+      else radice.setAttribute('data-density', prima)
+    }
+  },
+}
+
+// Con la barra di salvataggio: sta sopra la navigazione, non la copre.
+export const BarraInBassoSalvaProva: Story = {
+  name: 'Barra in basso, con la barra di salvataggio, prova',
+  tags: ['!dev', '!autodocs'],
+  beforeEach: conSogliaMobile,
+  args: {
+    ...BarraInBasso.args,
+    children: (
+      <PaginaDiCampo>
+        <BarraSalva sporco onAnnulla={() => {}} onSalva={() => {}} />
+      </PaginaDiCampo>
+    ),
+  },
+  play: async () => {
+    const toast = elencoToast()
+    try {
+      await waitFor(() => {
+        const salva = document.querySelector('[data-slot="barra-salva"]')!.getBoundingClientRect()
+        expect(salva.height).toBeGreaterThan(0)
+        expect(Math.abs(salva.bottom - barraInBasso()!.getBoundingClientRect().top)).toBeLessThan(1)
+        expect(Math.abs(toast.margine() - salva.height - barraInBasso()!.offsetHeight)).toBeLessThan(1)
+      })
+    } finally {
+      toast.togli()
+    }
+  },
+}
+
+// Un'app che non segna nessuna voce, e una alla scrivania: niente barra.
+export const SenzaBarraInBassoProva: Story = {
+  name: 'Senza barra in basso, prova',
+  tags: ['!dev', '!autodocs'],
+  beforeEach: conSogliaMobile,
+  args: Predefinito.args,
+  play: async ({ canvasElement }) => {
+    await waitFor(() => expect(canvasElement.querySelector('[data-slot="sidebar-trigger"]')).toBeInTheDocument())
+    expect(barraInBasso()).toBeNull()
+  },
+}
+export const BarraInBassoScrivaniaProva: Story = {
+  name: 'Barra in basso, scrivania, prova',
+  tags: ['!dev', '!autodocs'],
+  args: BarraInBasso.args,
+  play: async ({ canvasElement }) => {
+    await within(canvasElement).findByRole('link', { name: 'Scansiona' })
+    expect(barraInBasso()).toBeNull()
   },
 }
 

@@ -120,11 +120,12 @@ export function BarraSalva({
     // fuori posto. Un render sincrono qui eseguirebbe anche gli aggiornamenti
     // in attesa del resto della pagina, che cambierebbero le misure dentro
     // l'osservatore.
-    // L'altezza, per i toast in basso, che salgono sopra la barra. Scrive solo
+    // L'altezza, per i toast in basso, che salgono sopra la barra, contando
+    // anche la barra di navigazione del telefono. Scrive solo
     // sulla radice, non sulla barra: osservarla non può rimisurarla.
     const alta = () => {
       const b = barra.current
-      if (b) document.documentElement.style.setProperty("--barra-salva-alta", `${b.offsetHeight}px`)
+      if (b) document.documentElement.style.setProperty("--barra-salva-alta", `calc(${b.offsetHeight}px + var(--barra-navigazione-alta, 0px))`)
     }
     const leggi = () => {
       const b = barra.current
@@ -168,7 +169,8 @@ export function BarraSalva({
         ref={barra}
         data-slot="barra-salva"
         className={cn(
-          "fixed bottom-0 z-30 flex flex-wrap items-center justify-end gap-x-3 gap-y-2 border-t border-border bg-background px-4 py-3",
+          // Sul telefono, sopra la barra di navigazione del guscio se c'è.
+          "fixed bottom-(--barra-navigazione-alta,0px) z-30 flex flex-wrap items-center justify-end gap-x-3 gap-y-2 border-t border-border bg-background px-4 py-3",
           // Finché lo spazio non è misurato la barra non si vede e non si
           // clicca. Non `invisible`: la visibilità si eredita, e coi bottoni
           // in `transition-all` resterebbero nascosti per tutta la transizione
