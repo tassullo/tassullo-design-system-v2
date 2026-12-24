@@ -102,6 +102,9 @@ import {
  *   quella misura il mese scorre, sopra la cella cresce e mostra più eventi.
  *   Su uno spazio basso o stretto la faccia giusta è l'agenda, e sceglierla
  *   spetta alla pagina.
+ * - Il titolo viene prima dell'ora. Nel mese, dove la colonna è stretta,
+ *   l'evento mostra il solo titolo: l'ora si legge passandoci sopra. In
+ *   agenda, sotto i 512px di larghezza, l'ora va sotto il titolo.
  * - Il vuoto è quello di `tassullo-empty-state`; `statoVuoto` lo sostituisce
  *   quando serve un'azione per uscirne.
  *
@@ -310,6 +313,104 @@ export const Settimana: Story = {
       <Calendario {...args} />
     </Guscio>
   ),
+}
+
+/**
+ * Il mese con le colonne strette, in densità touch: di ogni evento resta il
+ * titolo. Una barra di più giorni ha posto, e tiene pallino e ora.
+ */
+export const ColonneStrette: Story = {
+  name: 'Colonne strette',
+  args: {
+    eventi: FERMI,
+    dataIniziale: ANCORA,
+    calendari: INTERVENTI,
+    persone: SQUADRA,
+    weekend: true,
+  },
+  render: (args) => (
+    <div data-density="touch" className="flex h-224 max-w-2xl flex-col">
+      <Calendario {...args} />
+    </div>
+  ),
+}
+
+/**
+ * L'agenda sul telefono, in densità touch: il titolo per primo, l'ora sotto.
+ */
+export const AgendaSulTelefono: Story = {
+  name: 'Agenda sul telefono',
+  globals: { viewport: { value: 'telefono' } },
+  args: {
+    eventi: FERMI,
+    dataIniziale: ANCORA,
+    calendari: INTERVENTI,
+    persone: SQUADRA,
+    vistaIniziale: 'agenda',
+  },
+  render: (args) => (
+    <div data-density="touch" className="flex h-160 max-w-sm flex-col">
+      <Calendario {...args} />
+    </div>
+  ),
+}
+
+// Il titolo ha posto nelle due viste, e larghe tornano com'erano. Col codice
+// di prima il titolo del mese stretto è largo pochi pixel, e in agenda l'ora
+// sta accanto al titolo a qualunque larghezza.
+export const TitoloPrimaDellOraProva: Story = {
+  name: "Il titolo prima dell'ora, prova",
+  tags: ['!dev', '!autodocs'],
+  args: ColonneStrette.args,
+  render: (args) => (
+    <div data-density="touch" className="flex flex-col gap-4">
+      <div data-prova="mese" className="flex h-224 flex-col">
+        <Calendario {...args} />
+      </div>
+      <div data-prova="agenda" className="flex h-160 flex-col">
+        <Calendario {...args} vistaIniziale="agenda" />
+      </div>
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const zona = (n: string) => canvasElement.querySelector<HTMLElement>(`[data-prova="${n}"]`)!
+    const evento = (n: string, titolo: string) =>
+      [...zona(n).querySelectorAll<HTMLElement>('[data-slot="event-calendar-event"]')].find((e) =>
+        e.getAttribute('aria-label')?.startsWith(titolo),
+      )!
+    const testo = (e: HTMLElement, cerca: RegExp) =>
+      [...e.querySelectorAll<HTMLElement>('span')].find((x) => !x.children.length && cerca.test(x.textContent ?? ''))
+    try {
+      zona('mese').style.width = '680px'
+      zona('agenda').style.width = '360px'
+      await waitFor(() => {
+        const chip = evento('mese', 'Cambio stampo')
+        const titolo = testo(chip, /^Cambio stampo$/)!
+        expect(titolo.offsetWidth, 'mese stretto: titolo').toBeGreaterThan(chip.offsetWidth * 0.7)
+        expect(testo(chip, /^06:00$/)!.offsetWidth, 'mese stretto: ora').toBe(0)
+        // La barra di più giorni ha posto: tiene l'ora.
+        expect(testo(evento('mese', 'Fermo compressore'), /^06:00$/)!.offsetWidth).toBeGreaterThan(0)
+
+        const riga = evento('agenda', 'Cambio stampo')
+        const t = testo(riga, /^Cambio stampo$/)!.getBoundingClientRect()
+        const o = testo(riga, /06:00/)!.getBoundingClientRect()
+        expect(o.top, 'agenda stretta: ora sotto il titolo').toBeGreaterThanOrEqual(t.bottom - 1)
+        expect(riga.offsetHeight, 'agenda stretta: riga').toBeGreaterThanOrEqual(48)
+      })
+      zona('mese').style.width = '1280px'
+      zona('agenda').style.width = '900px'
+      await waitFor(() => {
+        expect(testo(evento('mese', 'Cambio stampo'), /^06:00$/)!.offsetWidth, 'mese largo: ora').toBeGreaterThan(0)
+        const riga = evento('agenda', 'Cambio stampo')
+        const t = testo(riga, /^Cambio stampo$/)!.getBoundingClientRect()
+        const o = testo(riga, /06:00/)!.getBoundingClientRect()
+        expect(o.right, 'agenda larga: ora a sinistra').toBeLessThanOrEqual(t.left)
+      })
+    } finally {
+      zona('mese').style.width = ''
+      zona('agenda').style.width = ''
+    }
+  },
 }
 
 /**

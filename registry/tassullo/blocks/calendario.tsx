@@ -436,6 +436,11 @@ function creaChip<TData>(perPersona: Map<string, PersonaEvento>) {
     // cerchi in un chip alto 26px non si distinguono comunque.
     const mostrati = chi.slice(0, 2)
     const restano = chi.length - mostrati.length
+    // Nel mese, in una colonna stretta, resta il solo titolo: pallino, avatar e
+    // ora si prenderebbero tutto il posto. Il colore è già nel fondo del chip e
+    // l'ora nel suo nome. Decide la larghezza del chip (`@container` è sul
+    // chip), quindi una barra di più giorni li tiene.
+    const mese = view === "month"
     return (
       <span className="text-foreground flex w-full min-w-0 items-center gap-1.5">
         {chi.length > 0 ? (
@@ -446,7 +451,7 @@ function creaChip<TData>(perPersona: Map<string, PersonaEvento>) {
           // spariva sotto la seconda. `-space-x-1` è lo stesso quarto alla
           // metà della taglia — e l'anello resta quello della primitiva,
           // che è ciò che rende leggibile la sovrapposizione.
-          <AvatarGroup className="shrink-0 -space-x-1.5">
+          <AvatarGroup className={cn("shrink-0 -space-x-1.5", mese && "hidden @[8rem]:flex")}>
             {mostrati.map((x) => (
               // **La primitiva così com'è, senza vestirla.** Il fallback
               // aveva `bg-(--ec-event-color)/20`, cioè un fondo
@@ -499,12 +504,15 @@ function creaChip<TData>(perPersona: Map<string, PersonaEvento>) {
         ) : (
           <span
             aria-hidden="true"
-            className="size-1.5 shrink-0 rounded-full bg-(--ec-event-color)"
+            className={cn(
+              "size-1.5 shrink-0 rounded-full bg-(--ec-event-color)",
+              mese && "hidden @[8rem]:block",
+            )}
           />
         )}
         <span className="truncate font-medium">{evento.title}</span>
         {!evento.allDay && view !== "agenda" ? (
-          <span className="ms-auto shrink-0 font-normal opacity-70">
+          <span className={cn("ms-auto shrink-0 font-normal opacity-70", mese && "hidden @[8rem]:inline")}>
             {format(occurrence.start, "HH:mm")}
           </span>
         ) : null}

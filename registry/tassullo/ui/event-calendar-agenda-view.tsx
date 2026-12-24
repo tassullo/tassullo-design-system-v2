@@ -198,7 +198,7 @@ function EventCalendarAgendaView({
       locale: settings.locale,
     }),
     className: cn(
-      "flex min-h-0 flex-1 flex-col overflow-hidden border-t",
+      "@container/agenda flex min-h-0 flex-1 flex-col overflow-hidden border-t",
       viewConfig.classNames?.agendaView,
       className
     ),
@@ -242,7 +242,7 @@ function EventCalendarAgendaItem({
       segment={segment}
       className={cn(
         // read-only list: hover only, no selected/focused styling on click
-        "hover:bg-accent/40 gap-3 rounded-none border-b px-4 py-2.5 transition-colors",
+        "hover:bg-accent/40 gap-x-3 rounded-none border-b px-4 py-2.5 transition-colors",
         viewConfig.classNames?.agendaItem
       )}
     />
