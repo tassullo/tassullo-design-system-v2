@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { ExternalLinkIcon, PlusIcon, RefreshCwIcon, Trash2Icon } from 'lucide-react'
+import { ExternalLinkIcon, PencilIcon, PlusIcon, PrinterIcon, RefreshCwIcon, Trash2Icon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { expect, screen, userEvent, waitFor, within } from 'storybook/test'
 
@@ -70,12 +70,17 @@ import { Badge } from '@/registry/tassullo/ui/badge'
  * - Una sola azione `primaria` per pagina: due bottoni arancioni nella stessa
  *   fascia non sono due azioni importanti, sono zero. Una distruttiva ha
  *   `ruolo: "distruttiva"`, e non è mai la primaria.
- * - `icona` è obbligatoria: quando la fascia è stretta l'azione diventa una
+ * - L'ordine dell'elenco dice cosa si nasconde per primo. Quando le azioni non
+ *   ci stanno tutte vanno nel menu «⋮» una alla volta, dall'ultima
+ *   dell'elenco alla prima; la primaria va per ultima, ovunque sia scritta. In
+ *   fondo stanno quindi le meno usate: la stampa, lo storico, «Aggiorna».
+ * - `icona` è obbligatoria: quando non c'è posto l'azione diventa una
  *   riga di menu, e una riga senza icona resta disallineata.
- * - Le soglie guardano la larghezza della fascia, non dello schermo. Sotto
- *   `@md` (448px) i livelli intermedi del percorso si raccolgono nell'ellissi
- *   «…», che apre un menu per raggiungerli; sotto `@2xl` (672px) le azioni
- *   entrano tutte nel menu «⋮». La fascia resta sempre su una riga.
+ * - Conta lo spazio nella fascia, non la larghezza dello schermo. Sotto
+ *   `@md` (448px di fascia) i livelli intermedi del percorso si raccolgono
+ *   nell'ellissi «…», che apre un menu per raggiungerli, e le azioni entrano
+ *   tutte nel menu «⋮». Sopra, restano bottoni quelle che ci stanno lasciando
+ *   leggibile il nome della pagina. La fascia resta sempre su una riga.
  * - Un conteggio accanto al nome della pagina — «Segnalazioni da smistare 4»
  *   — va nel titolo dell'ultimo livello, in un `Badge variant="secondary"` con
  *   `tabular-nums`. Solo sull'ultimo livello: su uno intermedio finirebbe
@@ -155,7 +160,7 @@ const AZIONI: AzionePagina[] = [
 
 /**
  * La forma piena: tutto il percorso a sinistra e i bottoni interi a destra,
- * quando la fascia supera i 672px.
+ * quando nella fascia c'è posto per tutto.
  */
 export const Predefinito: Story = {
   args: { percorso: PERCORSO, azioni: AZIONI },
@@ -229,6 +234,126 @@ export const StrettaMenuDelleAzioni: Story = {
   args: STRETTA,
   render: bancoStretto('aperto il menu delle azioni.'),
   play: apriCol('[aria-label="Altre azioni"]', 'dropdown-menu-content'),
+}
+
+const QUATTRO_AZIONI: AzionePagina[] = [
+  { titolo: 'Modifica', icona: PencilIcon },
+  { titolo: 'Stampa etichetta', icona: PrinterIcon },
+  { titolo: 'Elimina', icona: Trash2Icon, ruolo: 'distruttiva' },
+  { titolo: 'Nuovo intervento', icona: PlusIcon, ruolo: 'primaria' },
+]
+
+/**
+ * Quattro azioni in una fascia da 672px: non ci stanno tutte, e «Elimina» e
+ * «Stampa etichetta», le ultime dell'elenco prima della primaria, vanno nel
+ * menu «⋮». Il nome della pagina si legge intero.
+ */
+export const AzioniCheNonCiStanno: Story = {
+  name: 'Azioni che non ci stanno',
+  args: { percorso: [{ titolo: 'Impianti', href: '#' }, { titolo: 'Miscelatore linea 2' }], azioni: QUATTRO_AZIONI },
+  render: (args) => (
+    <Banco larghezza="max-w-2xl" didascalia="Fascia da 672px — quattro azioni, non ci stanno tutte.">
+      <PageHeader {...args} />
+    </Banco>
+  ),
+}
+
+/**
+ * La stessa pagina in una fascia più stretta, da 512px, col menu aperto: nella
+ * fascia resta la primaria, e nel menu ci sono le altre, nell'ordine
+ * dell'elenco.
+ */
+export const RestaLaPrimaria: Story = {
+  name: 'Resta la primaria',
+  args: AzioniCheNonCiStanno.args,
+  render: (args) => (
+    <Banco larghezza="max-w-lg" didascalia="Fascia da 512px — resta un bottone la sola primaria.">
+      <PageHeader {...args} />
+    </Banco>
+  ),
+  play: apriCol('[aria-label="Altre azioni"]', 'dropdown-menu-content'),
+}
+
+// Tutte le larghezze da 1100 a 320, nelle due densità: i bottoni non coprono
+// il percorso e non escono dalla fascia, il nome della pagina è intero, e
+// l'ordine di uscita è quello dell'elenco con la primaria per ultima. Col
+// codice di prima, fra 672 e circa 850px in touch i bottoni coprivano il nome.
+export const AzioniCheNonCiStannoProva: Story = {
+  name: 'Azioni che non ci stanno, prova',
+  tags: ['!dev', '!autodocs'],
+  args: AzioniCheNonCiStanno.args,
+  render: (args) => (
+    <Banco didascalia="Prova.">
+      <PageHeader {...args} />
+    </Banco>
+  ),
+  play: async ({ canvasElement }) => {
+    const fascia = await waitFor(() => {
+      const f = canvasElement.querySelector<HTMLElement>('[data-slot="page-header-bar"]')
+      expect(f?.querySelector('[data-slot="breadcrumb-page"]')).toBeTruthy()
+      return f!
+    })
+    const riquadro = fascia.parentElement!
+    const pagina = fascia.querySelector<HTMLElement>('[data-slot="breadcrumb-page"]')!
+    const visibili = () =>
+      within(fascia)
+        .queryAllByRole('button')
+        .filter((b) => getComputedStyle(b).visibility === 'visible')
+    // Dal più largo al più stretto, le sole forme ammesse.
+    const forme = [
+      'Modifica|Stampa etichetta|Elimina|Nuovo intervento',
+      'Modifica|Stampa etichetta|Nuovo intervento|Altre azioni',
+      'Modifica|Nuovo intervento|Altre azioni',
+      'Nuovo intervento|Altre azioni',
+      'Altre azioni',
+    ]
+    try {
+      for (const densita of ['normale', 'touch']) {
+        riquadro.dataset.density = densita
+        const viste = new Set<number>()
+        riquadro.style.width = '1100px'
+        await waitFor(() => expect(visibili()).toHaveLength(4))
+        let prima = 0
+        for (let w = 1100; w >= 320; w -= 20) {
+          riquadro.style.width = `${w}px`
+          await new Promise((r) => setTimeout(r, 30))
+          const dove = `${densita} ${w}px`
+          await waitFor(() => {
+            const bottoni = visibili()
+            const nomi = bottoni.map((b) => b.getAttribute('aria-label') ?? b.textContent).join('|')
+            const forma = forme.indexOf(nomi)
+            expect(forma, `${dove}: ${nomi}`).toBeGreaterThanOrEqual(prima)
+            const bordo = fascia.getBoundingClientRect().right
+            for (const b of bottoni) expect(b.getBoundingClientRect().right, dove).toBeLessThanOrEqual(bordo)
+            const fine = pagina.getBoundingClientRect().right
+            expect(bottoni[0]!.getBoundingClientRect().left, dove).toBeGreaterThanOrEqual(fine)
+            if (w >= 360) expect(pagina.scrollWidth - pagina.clientWidth, `${dove}: nome troncato`).toBeLessThanOrEqual(1)
+            prima = forma
+          })
+          viste.add(prima)
+        }
+        expect([...viste].join(), densita).toBe('0,1,2,3,4')
+      }
+
+      // Tornando larga, le azioni tornano bottoni; il menu contiene solo ciò
+      // che manca dalla fascia, nell'ordine dell'elenco.
+      riquadro.dataset.density = 'normale'
+      riquadro.style.width = '1100px'
+      await waitFor(() => expect(visibili()).toHaveLength(4))
+      riquadro.style.width = '500px'
+      const altre = await within(fascia).findByRole('button', { name: 'Altre azioni' })
+      await waitFor(() => expect(altre).toBeVisible())
+      const fuori = visibili().map((b) => b.textContent)
+      await userEvent.click(altre)
+      const voci = (await screen.findAllByRole('menuitem')).map((v) => v.textContent)
+      expect(voci).toEqual(QUATTRO_AZIONI.map((a) => a.titolo).filter((t) => !fuori.includes(t)))
+    } finally {
+      await userEvent.keyboard('{Escape}')
+      await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
+      delete riquadro.dataset.density
+      riquadro.style.width = ''
+    }
+  },
 }
 
 /**

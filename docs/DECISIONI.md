@@ -4629,3 +4629,15 @@ Ogni causa è stata cercata nel codice prima di correggere; le cinque prove nuov
 **Un `#` con sole cifre in un commento non è un colore (#278).** `tassullo-controllo` toglie i riferimenti dai commenti, anche su più righe, prima di applicare le regole. Fuori dai commenti `#000` resta un errore, e in un commento lo resta un esadecimale con lettere. Nove casi nuovi nell'autotest.
 
 **Il foglio chiaro dell'ingrandimento (#248).** `foglio="chiaro"` mette `.light` del tema sul solo foglio, in pagina e a tutta finestra; lente, area, comandi e intestazione seguono la modalità. Di serie resta `"tema"`: un disegno colorato coi token deve seguire la modalità.
+
+## 112. `tassullo-page-header`: le azioni vanno nel menu una alla volta, dall'ultima dell'elenco (#276, Francesco, 2026-12-24)
+
+**Il difetto.** Una soglia sola (`@2xl`, 672px di fascia) decideva fra tutti i bottoni e nessuno, senza guardare quanti fossero. Con quattro azioni in densità touch, fra 672 e circa 850px di fascia, i bottoni coprivano il percorso.
+
+**La forma.** Tre varianti provate affiancate: tutte nel menu (A), fuori la sola primaria (B), una alla volta con la primaria per ultima (C). Scelta: C.
+
+**Chi si nasconde per primo.** L'ordine dell'elenco: dall'ultima alla prima, la primaria dopo tutte. Scartato «prima le distruttive»: dipende dal `ruolo`, e in Anagrafe «Elimina» è distruttiva in alcune pagine e secondaria in altre, quindi si comporterebbe in modo diverso da pagina a pagina. Scartata un'opzione «importanza» per azione: è una cosa in più da compilare, e l'elenco dice già l'ordine. Letto il codice di Anagrafe e Studio, le azioni meno usate («Storia delle modifiche», «PDF», «Aggiorna») sono già in fondo.
+
+**Come decide.** Misura la fascia, i bottoni e il percorso, al quale lascia la larghezza che gli serve fino a metà dello spazio. Sotto `@md` (448px) tutte nel menu, come prima. Ogni bottone resta nel DOM, `invisible` e fuori dal flusso quando la sua azione è nel menu: si misura sempre, e non si annuncia due volte. Porta `transition-none`: il bottone anima anche `visibility`, e resterebbe in vista sopra gli altri per la durata dell'animazione.
+
+**Cambio di serie.** Fra 448 e 672px di fascia, dove prima era tutto nel menu, ora si vedono i bottoni che ci stanno. Nessuna prop nuova.
