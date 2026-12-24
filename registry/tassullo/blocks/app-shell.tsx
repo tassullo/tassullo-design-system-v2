@@ -88,7 +88,7 @@ import type {
 } from "react"
 import { createContext, useContext, useEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
-import { CheckIcon, ChevronRightIcon, ChevronsUpDownIcon } from "lucide-react"
+import { CheckIcon, ChevronRightIcon, ChevronsUpDownIcon, LogOutIcon } from "lucide-react"
 
 import { cn } from "cn"
 import { Avatar, AvatarFallback, AvatarImage } from "@/registry/tassullo/ui/avatar"
@@ -359,6 +359,30 @@ function Testata({ applicazione, render }: { applicazione: string; render?: Reac
   )
 }
 
+/**
+ * «Esci» a un clic, sopra l'utente. Una riga intera con la scritta e non
+ * un'icona accanto al nome: è un bersaglio largo quanto la colonna, e non si
+ * confonde col bottone del menu. A colonna chiusa resta l'icona, col nome al
+ * passaggio del mouse.
+ */
+function Esci({ onEsci }: { onEsci: () => void }) {
+  const { isMobile, setOpenMobile } = useSidebar()
+  return (
+    <SidebarMenuItem>
+      <SidebarMenuButton
+        tooltip={nomeNelRail("Esci", isMobile)}
+        onClick={() => {
+          if (isMobile) setOpenMobile(false)
+          onEsci()
+        }}
+      >
+        <LogOutIcon />
+        <span>Esci</span>
+      </SidebarMenuButton>
+    </SidebarMenuItem>
+  )
+}
+
 /** Il piede: l'utente e le sue opzioni. Collassato resta il solo avatar. */
 function Utente({
   utente,
@@ -374,79 +398,77 @@ function Utente({
   const iniziali = utente.iniziali ?? inizialiDa(utente)
   const nome = nomeCompleto(utente)
   return (
-    <SidebarMenu>
-      <SidebarMenuItem>
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            render={
-              <SidebarMenuButton
-                size="lg"
-                aria-label={`${nome} — opzioni dell'utente`}
-                className="group-data-[collapsible=icon]:justify-center data-open:bg-sidebar-accent data-open:text-sidebar-accent-foreground"
-              />
-            }
-          >
-            <Avatar className="size-8">
-              {utente.foto ? <AvatarImage src={utente.foto} alt="" /> : null}
-              <AvatarFallback className="bg-sidebar-primary text-sidebar-primary-foreground">
-                {iniziali}
-              </AvatarFallback>
-            </Avatar>
-            <div className="grid flex-1 text-left leading-tight group-data-[collapsible=icon]:hidden">
-              {/*
-               * Il cognome cade per primo, e lo fa in CSS senza misurare
-               * niente: è un elemento a sé con `min-w-0` e `truncate`, quindi
-               * quando lo spazio manca si accorcia lui mentre il nome resta
-               * intero. `truncate` sull'intera stringa darebbe invece
-               * «Massimiliano Bert…», che non è un nome. Senza cognome (una
-               * ragione sociale lunga tutta in `nome`) non c'è altro che possa
-               * cadere: è il nome a troncarsi, invece di passare sotto l'icona.
-               */}
-              <span className="flex min-w-0 gap-1 text-sm font-medium text-sidebar-accent-foreground">
-                <span className={utente.cognome ? "shrink-0" : "truncate"}>{utente.nome}</span>
-                {utente.cognome ? <span className="truncate">{utente.cognome}</span> : null}
-              </span>
-              {utente.ruolo ? <span className="truncate text-xs">{utente.ruolo}</span> : null}
-            </div>
-            <ChevronsUpDownIcon className="ml-auto group-data-[collapsible=icon]:hidden" />
-          </DropdownMenuTrigger>
-          {/*
-           * In basso sul telefono, di lato sulla scrivania. `side="right"` fisso
-           * chiede al menù di aprirsi fuori da una colonna di 256px dentro uno
-           * schermo da 375, e il pannello finisce tagliato: non lo cura una
-           * larghezza massima, lo decide questa riga. È il pattern che shadcn
-           * scrive nel proprio `sidebar-07`.
-           */}
-          {/*
-           * Del colore della colonna e staccato dal suo bordo, come il menu di
-           * una sezione a colonna chiusa. Le voci le passa l'app: stanno in un
-           * involucro senza ingombro (`contents`) che prende la modalità scura
-           * del tema, così voci, gruppi a scelta, separatori e voci
-           * distruttive si colorano da sé e restano leggibili sul fondo scuro.
-           */}
-          <DropdownMenuContent
-            side={isMobile ? "bottom" : "right"}
-            align="end"
-            sideOffset={isMobile ? 4 : rail ? distanzaRail : distanzaColonna}
-            className={cn("w-56", RIQUADRO_RAIL)}
-          >
-            <div className="dark contents">
-              <DropdownMenuGroup>
-                <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">
-                  {utente.email ?? nome}
-                </DropdownMenuLabel>
-              </DropdownMenuGroup>
-              {azioni ? (
-                <>
-                  <DropdownMenuSeparator />
-                  {azioni}
-                </>
-              ) : null}
-            </div>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </SidebarMenuItem>
-    </SidebarMenu>
+    <SidebarMenuItem>
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          render={
+            <SidebarMenuButton
+              size="lg"
+              aria-label={`${nome} — opzioni dell'utente`}
+              className="group-data-[collapsible=icon]:justify-center data-open:bg-sidebar-accent data-open:text-sidebar-accent-foreground"
+            />
+          }
+        >
+          <Avatar className="size-8">
+            {utente.foto ? <AvatarImage src={utente.foto} alt="" /> : null}
+            <AvatarFallback className="bg-sidebar-primary text-sidebar-primary-foreground">
+              {iniziali}
+            </AvatarFallback>
+          </Avatar>
+          <div className="grid flex-1 text-left leading-tight group-data-[collapsible=icon]:hidden">
+            {/*
+             * Il cognome cade per primo, e lo fa in CSS senza misurare
+             * niente: è un elemento a sé con `min-w-0` e `truncate`, quindi
+             * quando lo spazio manca si accorcia lui mentre il nome resta
+             * intero. `truncate` sull'intera stringa darebbe invece
+             * «Massimiliano Bert…», che non è un nome. Senza cognome (una
+             * ragione sociale lunga tutta in `nome`) non c'è altro che possa
+             * cadere: è il nome a troncarsi, invece di passare sotto l'icona.
+             */}
+            <span className="flex min-w-0 gap-1 text-sm font-medium text-sidebar-accent-foreground">
+              <span className={utente.cognome ? "shrink-0" : "truncate"}>{utente.nome}</span>
+              {utente.cognome ? <span className="truncate">{utente.cognome}</span> : null}
+            </span>
+            {utente.ruolo ? <span className="truncate text-xs">{utente.ruolo}</span> : null}
+          </div>
+          <ChevronsUpDownIcon className="ml-auto group-data-[collapsible=icon]:hidden" />
+        </DropdownMenuTrigger>
+        {/*
+         * In basso sul telefono, di lato sulla scrivania. `side="right"` fisso
+         * chiede al menù di aprirsi fuori da una colonna di 256px dentro uno
+         * schermo da 375, e il pannello finisce tagliato: non lo cura una
+         * larghezza massima, lo decide questa riga. È il pattern che shadcn
+         * scrive nel proprio `sidebar-07`.
+         */}
+        {/*
+         * Del colore della colonna e staccato dal suo bordo, come il menu di
+         * una sezione a colonna chiusa. Le voci le passa l'app: stanno in un
+         * involucro senza ingombro (`contents`) che prende la modalità scura
+         * del tema, così voci, gruppi a scelta, separatori e voci
+         * distruttive si colorano da sé e restano leggibili sul fondo scuro.
+         */}
+        <DropdownMenuContent
+          side={isMobile ? "bottom" : "right"}
+          align="end"
+          sideOffset={isMobile ? 4 : rail ? distanzaRail : distanzaColonna}
+          className={cn("w-56", RIQUADRO_RAIL)}
+        >
+          <div className="dark contents">
+            <DropdownMenuGroup>
+              <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">
+                {utente.email ?? nome}
+              </DropdownMenuLabel>
+            </DropdownMenuGroup>
+            {azioni ? (
+              <>
+                <DropdownMenuSeparator />
+                {azioni}
+              </>
+            ) : null}
+          </div>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </SidebarMenuItem>
   )
 }
 
@@ -743,6 +765,13 @@ export type AppShellProps = {
   utente?: UtenteShell
   /** Le voci del menù utente: `<DropdownMenuItem>` e separatori. */
   azioniUtente?: ReactNode
+  /**
+   * Mette «Esci» a un clic in fondo alla colonna, sopra l'utente, e lo chiama
+   * quando si preme. È per i dispositivi condivisi, dove chi finisce deve
+   * poter uscire senza aprire un menu. Su un dispositivo personale non si
+   * passa: «Esci» sta fra le `azioniUtente`. Non si mettono tutti e due.
+   */
+  onEsci?: () => void
   // **Lo slot della testata della colonna, sotto il marchio** — tipicamente
   // il `<SelettoreContesto>` di `tassullo-barra-contesto`.
   //
@@ -853,6 +882,7 @@ export function AppShell({
   sezioni,
   utente,
   azioniUtente,
+  onEsci,
   contesto,
   collassa = "icona",
   defaultAperta = true,
@@ -917,9 +947,14 @@ export function AppShell({
                 collassa={collassa}
               />
             </SidebarContent>
-            {utente ? (
+            {utente || onEsci ? (
               <SidebarFooter>
-                <Utente utente={utente} azioni={azioniUtente} collassa={collassa} />
+                <SidebarMenu>
+                  {onEsci ? <Esci onEsci={onEsci} /> : null}
+                  {utente ? (
+                    <Utente utente={utente} azioni={azioniUtente} collassa={collassa} />
+                  ) : null}
+                </SidebarMenu>
               </SidebarFooter>
             ) : null}
           </Sidebar>

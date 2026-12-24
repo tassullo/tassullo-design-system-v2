@@ -16048,4 +16048,19 @@ Due scelte di Francesco su varianti affiancate: mese «Variante B» (solo il tit
 
 #### Aperti
 
-- Lotto 2: #141, #140 (blocco nuovo, vuole la conferma di Francesco).
+- Lotto 2: #141 (voce qui sotto), #140 (blocco nuovo, vuole la conferma di Francesco).
+
+## 2026-12-24 — Lotto 2, #141: «Esci» a un clic nel guscio
+
+Francesco ha scelto la «Variante B» fra due, guardate nel guscio vero a colonna aperta e chiusa, in touch e in normale. Ragionamento in `docs/DECISIONI.md` §114.
+
+- `blocks/app-shell.tsx`: prop `onEsci` e componente `Esci`; il piede ha un `SidebarMenu` solo, con «Esci» e l'utente come voci.
+- Scena «Dispositivo condiviso» e due prove: colonna aperta e chiusa in touch, pannello del telefono.
+
+**Test.** Le prove del guscio 20 su 20. `check:statici` e build verdi; `test:a11y` 0 scene, 0 violazioni nelle quattro passate; `test:webkit` 56 su 56.
+
+**Nota per le app.** Da reinstallare `tassullo-app-shell`. Non rompe: senza `onEsci` non cambia niente. In Officina: `onEsci` al posto di «Esci» fra le `azioniUtente`, e via il commento «in attesa di».
+
+#### Aperti
+
+- Lotto 2: #140 (blocco nuovo, vuole la conferma di Francesco).
