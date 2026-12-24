@@ -1,0 +1,26 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "tassullo-accesso-esito",
+  "title": "Esito di una schermata d'accesso",
+  "description": "Una schermata d'accesso che è un messaggio: «Controlla la posta», «Conferma in corso», «Indirizzo confermato», «Link non valido», con le azioni per andare avanti e lo spazio per un modulo.",
+  "dependencies": [
+    "lucide-react"
+  ],
+  "registryDependencies": [
+    "@tassullo/empty",
+    "@tassullo/field",
+    "@tassullo/spinner",
+    "@tassullo/tassullo-accesso-cornice",
+    "@tassullo/tema"
+  ],
+  "files": [
+    {
+      "path": "registry/tassullo/blocks/accesso-esito.tsx",
+      "content": "/**\n * `tassullo-accesso-esito` — le schermate d'accesso che dicono com'è andata:\n * «Controlla la posta», «Link non valido», «Conferma in corso» (#291).\n * `docs/DECISIONI.md` §121.\n */\nimport type { ReactNode } from \"react\"\nimport { CheckIcon, MailIcon, TriangleAlertIcon } from \"lucide-react\"\n\nimport { AccessoCornice } from \"@/registry/tassullo/blocks/accesso-cornice\"\nimport {\n  Empty,\n  EmptyContent,\n  EmptyDescription,\n  EmptyHeader,\n  EmptyMedia,\n} from \"@/registry/tassullo/ui/empty\"\nimport { FieldDescription } from \"@/registry/tassullo/ui/field\"\nimport { Spinner } from \"@/registry/tassullo/ui/spinner\"\n\nconst ICONA = {\n  posta: <MailIcon />,\n  \"in-corso\": <Spinner aria-hidden />,\n  riuscito: <CheckIcon />,\n  errore: <TriangleAlertIcon />,\n}\n\nexport type AccessoEsitoProps = {\n  /** Decide l'icona: una mail da aprire, un'attesa, una cosa fatta, una non riuscita. */\n  tipo: \"posta\" | \"in-corso\" | \"riuscito\" | \"errore\"\n  titolo: string\n  /** Cos'è successo, in una o due frasi. */\n  descrizione: ReactNode\n  /** Un modulo o un avviso sotto la descrizione: per esempio la richiesta di un nuovo link. */\n  children?: ReactNode\n  /** Il bottone o i bottoni per andare avanti. */\n  azioni?: ReactNode\n  /** Una riga in fondo: «Se non arriva, guarda nella posta indesiderata». */\n  nota?: ReactNode\n  className?: string\n}\n\nexport function AccessoEsito({\n  tipo,\n  titolo,\n  descrizione,\n  children,\n  azioni,\n  nota,\n  className,\n}: AccessoEsitoProps) {\n  return (\n    <AccessoCornice titolo={titolo} className={className}>\n      <Empty className=\"border-0 p-0\" role={tipo === \"in-corso\" ? \"status\" : undefined}>\n        <EmptyHeader>\n          <EmptyMedia variant=\"icon\">{ICONA[tipo]}</EmptyMedia>\n          <EmptyDescription>{descrizione}</EmptyDescription>\n        </EmptyHeader>\n        {azioni && !children ? (\n          <EmptyContent className=\"w-full gap-2\">{azioni}</EmptyContent>\n        ) : null}\n      </Empty>\n      {children}\n      {azioni && children ? <div className=\"flex flex-col items-center gap-2\">{azioni}</div> : null}\n      {nota ? <FieldDescription className=\"text-center\">{nota}</FieldDescription> : null}\n    </AccessoCornice>\n  )\n}\n",
+      "type": "registry:component",
+      "target": "components/blocks/accesso-esito.tsx"
+    }
+  ],
+  "docs": "  <AccessoEsito\n    tipo=\"posta\"\n    titolo=\"Controlla la posta\"\n    descrizione=\"Ti abbiamo mandato un link di conferma.\"\n    azioni={<Button className=\"w-full\">Rispedisci il link</Button>}\n    nota=\"Se non arriva, guarda nella posta indesiderata.\"\n  />\n\n`tipo` decide l'icona: posta, in-corso, riuscito, errore. `children` è un modulo\no un avviso in mezzo, per esempio `tassullo-richiesta-link` sotto «Link non\nvalido».",
+  "type": "registry:block"
+}

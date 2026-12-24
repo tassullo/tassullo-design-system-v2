@@ -1,26 +1,19 @@
 import { useEffect, useState } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { CheckIcon, CircleIcon, MailIcon, ShieldCheckIcon, XIcon } from 'lucide-react'
+import { ShieldCheckIcon } from 'lucide-react'
 
-import { cn } from 'cn'
-
+import { AccessoCornice } from '@/registry/tassullo/blocks/accesso-cornice'
+import { AccessoEsito } from '@/registry/tassullo/blocks/accesso-esito'
+import { NuovaPassword } from '@/registry/tassullo/blocks/nuova-password'
+import { RichiestaLink } from '@/registry/tassullo/blocks/richiesta-link'
+import {
+  erroriNuovaPassword,
+  requisitiConsigliati,
+  type RequisitoPassword,
+} from '@/registry/tassullo/lib/requisiti-password'
 import { Alert, AlertDescription, AlertTitle } from '@/registry/tassullo/ui/alert'
 import { Button } from '@/registry/tassullo/ui/button'
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/registry/tassullo/ui/card'
 import { Checkbox } from '@/registry/tassullo/ui/checkbox'
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-} from '@/registry/tassullo/ui/empty'
 import {
   Field,
   FieldContent,
@@ -33,14 +26,7 @@ import {
   FieldTitle,
 } from '@/registry/tassullo/ui/field'
 import { Input } from '@/registry/tassullo/ui/input'
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupButton,
-  InputGroupInput,
-} from '@/registry/tassullo/ui/input-group'
 import { RadioGroup, RadioGroupItem } from '@/registry/tassullo/ui/radio-group'
-import { Spinner } from '@/registry/tassullo/ui/spinner'
 import {
   Stepper,
   StepperContent,
@@ -54,47 +40,30 @@ import {
 /**
  * # Le schermate d'accesso, composte
  *
- * Le cinque schermate che stanno intorno all'accesso: la registrazione in
- * tre passi e il suo esito, la password dimenticata, la password da
- * reimpostare, la verifica dell'email. Non c'è niente da installare come
- * pagina: sono composte con le primitive del registry, e questa pagina
- * mostra come.
+ * Le schermate che stanno intorno all'accesso: la registrazione in tre passi e
+ * il suo esito, la password dimenticata, la password da reimpostare, la
+ * verifica dell'email. Sono composte coi blocchi d'accesso.
  *
  * ```bash
  * npx shadcn@latest add \
- *   tassullo/tassullo-design-system-v2/card \
- *   tassullo/tassullo-design-system-v2/field \
- *   tassullo/tassullo-design-system-v2/input \
- *   tassullo/tassullo-design-system-v2/input-group \
- *   tassullo/tassullo-design-system-v2/radio-group \
- *   tassullo/tassullo-design-system-v2/checkbox \
- *   tassullo/tassullo-design-system-v2/stepper \
- *   tassullo/tassullo-design-system-v2/alert \
- *   tassullo/tassullo-design-system-v2/empty \
- *   tassullo/tassullo-design-system-v2/spinner \
- *   tassullo/tassullo-design-system-v2/button
+ *   tassullo/tassullo-design-system-v2/tassullo-accesso-cornice \
+ *   tassullo/tassullo-design-system-v2/tassullo-accesso-esito \
+ *   tassullo/tassullo-design-system-v2/tassullo-richiesta-link \
+ *   tassullo/tassullo-design-system-v2/tassullo-nuova-password
  * ```
  *
- * **Quando sì, quando no.** La schermata d'accesso vera e propria è
- * `tassullo-pagina-login`, in `Pagine/Login`, con le sue tre vie. Queste
- * altre non ne sono scene: non ne usano le prop, e si scrivono a parte.
- *
- * **Il guscio si riscrive.** Tutte hanno la forma di `tassullo-pagina-login`
- * — schermo centrato, `Card`, marchio, titolo, descrizione, contenuto — ma
- * `PaginaLogin` non accetta figli e non esporta il suo guscio. Una pagina
- * che non sia l'accesso lo ricompone: sono le poche righe di `GuscioAccesso`
- * in questo file.
+ * **Quando sì, quando no.** Servono a un'app aperta a chi non ha un account
+ * aziendale. La schermata per entrare è `tassullo-accesso`, in
+ * `Blocchi/Accesso`.
  *
  * **Cosa resta alla pagina.**
  *
- * - Il controllo che impedisce di passare al passo seguente finché quello
- *   corrente non è valido. Dipende dai campi di ogni passo: qui «Avanti»
- *   valida e non avanza, e i passi non ancora raggiunti sono disabilitati.
- * - Il misuratore di robustezza della password. Somiglia alla barra dei
- *   passi e non lo è: `stepper` è un elenco di passi che si cliccano, il
- *   misuratore non si naviga e non si seleziona.
- * - Il campo nascosto contro i bot delle schermate pubbliche. Non è in
- *   scena di proposito: funziona finché il suo nome non si può indovinare.
+ * - I campi della registrazione, e il controllo che impedisce di passare al
+ *   passo seguente finché quello corrente non è valido: qui «Avanti» valida e
+ *   non avanza, e i passi non ancora raggiunti sono disabilitati.
+ * - Il controllo anti-bot delle schermate pubbliche, che i blocchi accolgono
+ *   con `verifica`.
+ * - Il confronto con le password violate, che spetta al server.
  *
  * **Regole d'uso.**
  *
@@ -115,50 +84,6 @@ const meta = {
 
 export default meta
 type Story = StoryObj<typeof meta>
-
-/**
- * Il guscio: schermo centrato, `Card`, marchio, titolo, descrizione,
- * contenuto. È la stessa forma di `pagina-login.tsx:118-135`, riscritta
- * perché quel componente non la esporta.
- *
- * `justify-self-center` sul marchio non è decorazione: `CardHeader` è una
- * **griglia**, e `items-center` allinea sull'asse sbagliato — senza, il
- * marchio resta incollato a sinistra sotto un titolo centrato.
- */
-function GuscioAccesso({
-  applicazione = 'Studio',
-  titolo,
-  descrizione,
-  larghezza = 'max-w-sm',
-  children,
-}: {
-  applicazione?: string
-  titolo?: string
-  descrizione?: React.ReactNode
-  larghezza?: string
-  children: React.ReactNode
-}) {
-  return (
-    <div className="flex min-h-svh w-full items-center justify-center bg-background p-4">
-      <Card className={`w-full ${larghezza}`}>
-        <CardHeader className="items-center gap-2 text-center">
-          <span aria-hidden className="marchio-t size-10 justify-self-center" />
-          <CardTitle className="text-2xl">{titolo ?? applicazione}</CardTitle>
-          {descrizione ? <CardDescription>{descrizione}</CardDescription> : null}
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4">{children}</CardContent>
-      </Card>
-    </div>
-  )
-}
-
-/**
- * La larghezza della card di registrazione. Sta in una costante sola perché è
- * **la** variabile di queste tre scene: con `max-w-sm` i campi si impilano
- * sempre, con `max-w-lg` `orientation="responsive"` scatta e Nome+Cognome e
- * Città/Provincia/CAP si affiancano. Il codice dei campi non cambia.
- */
-const LARGHEZZA_REGISTRAZIONE = 'max-w-lg'
 
 const PASSI = [
   { titolo: 'Accesso', descrizione: 'Codice invito, email e password' },
@@ -223,38 +148,6 @@ function BarraPassi({
   )
 }
 
-/**
- * ## I requisiti della password, e perché sono **questi**
- *
- * Aggiunti il 2026-09-20 su richiesta di Francesco, che chiedeva un controllo
- * **dinamico** al posto della riga fissa «Almeno 10 caratteri.» — e di guardare
- * cosa si usa davvero come requisito di password nei login web.
- *
- * Quello che si usa **di solito** e quello che si dovrebbe usare non coincidono,
- * ed è il motivo per cui la lista qui sotto non ha «una maiuscola, un numero, un
- * carattere speciale». Le regole di composizione sono ancora diffusissime, ma
- * **NIST SP 800-63B e OWASP ASVS le sconsigliano esplicitamente**: producono
- * `Password1!` — che soddisfa ogni regola ed è fra le prime cento password
- * violate al mondo — e spostano lo sforzo dall'entropia alla contabilità dei
- * simboli. La raccomandazione corrente è:
- *
- * - **la lunghezza è la leva**: minimo 8 obbligatorio, **12–15 raccomandati**,
- *   fino a 64 ammessi;
- * - **tutti i caratteri accettati**, spazi e Unicode compresi — nessuna
- *   restrizione sul set;
- * - **niente regole di composizione** e **niente scadenza periodica**;
- * - **screening contro le password più usate e violate**, che è ciò che toglie
- *   davvero i casi peggiori.
- *
- * Le tre regole stanno in una **costante sola**, e sono la stessa fonte che usa
- * la validazione all'invio: una regola nuova si aggiunge lì, e il controllo a
- * video e il rifiuto di «Avanti» restano d'accordo per costruzione.
- *
- * **Questo non è il misuratore di robustezza**, e la decisione del 2026-09-19
- * regge: quello è una barra che dà un punteggio (debole/media/forte), questo è
- * il riscontro di una validazione. Ed è comunque **codice di pagina**, come il
- * gating — non un componente del registry.
- */
 const PASSWORD_PIU_USATE = new Set([
   'password', 'password1', 'passw0rd!', '123456789', '1234567890',
   'qwertyuiop', 'qwerty123', 'iloveyou', 'benvenuto', 'juventus1',
@@ -343,299 +236,19 @@ function useVerificaViolata(password: string): EsitoViolata {
   return risposta.trovata ? 'trovata' : 'non-trovata'
 }
 
-type RegolaPassword = {
-  id: string
-  testo: string
-  prova: (password: string, email: string) => boolean
-}
-
-const REGOLE_PASSWORD: RegolaPassword[] = [
-  {
-    id: 'lunghezza',
-    testo: 'Almeno 12 caratteri',
-    prova: (pw) => pw.length >= 12,
-  },
-  {
-    id: 'maiuscole',
-    testo: 'Maiuscole e minuscole',
-    prova: (pw) => /[a-zà-öø-ÿ]/.test(pw) && /[A-ZÀ-ÖØ-Þ]/.test(pw),
-  },
-  {
-    id: 'cifre',
-    testo: 'Almeno un numero',
-    prova: (pw) => /\d/.test(pw),
-  },
-  {
-    id: 'simboli',
-    testo: 'Almeno un carattere speciale',
-    prova: (pw) => /[^\p{L}\p{N}]/u.test(pw),
-  },
-  {
-    id: 'non-email',
-    testo: 'Non contiene il tuo indirizzo email',
-    prova: (pw, email) => {
-      if (pw.length === 0) return false
-      /*
-       * Si confrontano i **pezzi** del nome, non la stringa intera: con
-       * `mario.rossi@studio.it` e password `mario` un confronto su tutta la
-       * parte locale passava — «mario» non contiene «mario.rossi» — cioè
-       * proprio il caso che la regola esiste per prendere. Spezzata su ciò che
-       * non è lettera o cifra, e ogni pezzo da quattro caratteri in su vale.
-       */
-      const pezzi = email
-        .split('@')[0]
-        .toLowerCase()
-        .split(/[^a-z0-9]+/)
-        .filter((t) => t.length >= 4)
-      const minuscola = pw.toLowerCase()
-      return !pezzi.some((t) => minuscola.includes(t))
-    },
-  },
-]
-
-/**
- * ## Lo stato della password, in un posto solo
- *
- * Le cinque regole locali più quella **asincrona** («non è fra le password più
- * usate»), il livello di robustezza e il verdetto complessivo escono da qui:
- * il riscontro a video e il rifiuto di «Avanti» leggono la stessa cosa, quindi
- * non possono divergere.
- */
-type StatoRegola = 'da-fare' | 'in-corso' | 'fatta' | 'fallita'
-
-function useStatoPassword(password: string, email = '') {
-  const esitoViolata = useVerificaViolata(password)
-
-  const esiti: { id: string; testo: string; stato: StatoRegola }[] = [
-    ...REGOLE_PASSWORD.map((r) => ({
-      id: r.id,
-      testo: r.testo,
-      stato: (password.length === 0
-        ? 'da-fare'
-        : r.prova(password, email)
-          ? 'fatta'
-          : 'da-fare') as StatoRegola,
-    })),
+/** Le regole della pagina: quelle consigliate, più la risposta del controllo sulle password violate. */
+function useRequisiti(password: string, email = ''): RequisitoPassword[] {
+  const esito = useVerificaViolata(password)
+  return [
+    ...requisitiConsigliati(email),
     {
-      id: 'non-usata',
       testo: 'Non è fra le password più usate',
       stato: (
-        {
-          vuota: 'da-fare',
-          'in-corso': 'in-corso',
-          'non-trovata': 'fatta',
-          trovata: 'fallita',
-        } as const
-      )[esitoViolata],
+        { vuota: 'da-fare', 'in-corso': 'in-corso', 'non-trovata': 'fatto', trovata: 'fallito' } as const
+      )[esito],
     },
   ]
-
-  const fatte = esiti.filter((e) => e.stato === 'fatta').length
-  const tutte = esiti.every((e) => e.stato === 'fatta')
-  const mancanti = esiti.filter((e) => e.stato !== 'fatta')
-
-  return { esiti, fatte, tutte, mancanti, esitoViolata }
 }
-
-/**
- * La lista che si accende mentre si scrive, **su due colonne** quando il
- * contenitore le regge — sei righe in colonna sola spingevano il bottone
- * «Avanti» fuori dallo schermo (rilievo di Francesco a video, 2026-09-20). La
- * soglia è la stessa dei campi affiancati, `@md/field-group`: nella card
- * stretta di «Reimposta la password» resta una colonna, e va bene, perché lì
- * sotto non c'è quasi niente.
- *
- * Il verde è `success-subtle-foreground` e non `success`: quello è il colore
- * dei **fondi**, ed è la stessa trappola di `destructive` (`CLAUDE.md`).
- *
- * **Quattro stati, non due.** Un requisito non ancora soddisfatto è **muto,
- * non rosso**: finché non si preme «Avanti» non è un errore, è una cosa da
- * fare. Ma il controllo contro le password violate ha anche un «sto
- * chiedendo» e un «trovata», e sono distinti apposta: una spunta che diventa
- * verde prima della risposta affermerebbe una verifica mai avvenuta.
- *
- * L'annuncio per i lettori di schermo è **un conto solo** e non la lista
- * intera: rileggere sei righe a ogni battuta sarebbe rumore, e il contenitore
- * resta montato sempre, o `aria-live` non annuncerebbe niente.
- */
-function RequisitiPassword({
-  id,
-  esiti,
-  fatte,
-}: {
-  id: string
-  esiti: { id: string; testo: string; stato: StatoRegola }[]
-  fatte: number
-}) {
-  return (
-    <div id={id} className="flex flex-col gap-1">
-      <ul className="grid gap-x-4 gap-y-1 @md/field-group:grid-cols-2">
-        {esiti.map((e) => (
-          <li
-            key={e.id}
-            className={cn(
-              'flex items-center gap-2 text-sm leading-normal',
-              e.stato === 'fatta' && 'text-success-subtle-foreground',
-              e.stato === 'fallita' && 'text-destructive-subtle-foreground',
-              (e.stato === 'da-fare' || e.stato === 'in-corso') && 'text-muted-foreground'
-            )}
-          >
-            {e.stato === 'fatta' ? (
-              <CheckIcon aria-hidden className="size-3.5 shrink-0" />
-            ) : e.stato === 'fallita' ? (
-              <XIcon aria-hidden className="size-3.5 shrink-0" />
-            ) : e.stato === 'in-corso' ? (
-              <Spinner aria-hidden className="size-3.5 shrink-0" />
-            ) : (
-              <CircleIcon aria-hidden className="size-3.5 shrink-0" />
-            )}
-            {e.testo}
-          </li>
-        ))}
-      </ul>
-      <span className="sr-only" aria-live="polite">
-        {`${fatte} requisiti su ${esiti.length} soddisfatti.`}
-      </span>
-    </div>
-  )
-}
-
-/**
- * ## Il misuratore di robustezza
- *
- * Chiesto da Francesco il 2026-09-20. **Non ribalta la decisione del
- * 2026-09-19** — «il misuratore resta dell'app» — perché questa story *è*
- * codice di pagina: nel registry non entra niente, `registry.json` resta a 90
- * item e `componenti-propri.json` vuoto. Quello che cambia è che adesso le app
- * hanno un esemplare da copiare invece di inventarselo ognuna.
- *
- * **E non è lo stepper**, che gli somiglia: qui i segmenti sono `span` e basta
- * — niente `tablist`, niente `tab`, niente fuoco. Un misuratore non si naviga e
- * non si seleziona (`CLAUDE.md`, «il nome dice la funzione, non l'aspetto»).
- *
- * **Come si calcola.** Entropia stimata — `lunghezza × log2(alfabeto)`, con
- * l'alfabeto dedotto dalle famiglie di caratteri usate — e poi le penalità che
- * l'entropia da sola non vede. È la stessa idea di `zxcvbn` in piccolo, e senza
- * aggiungere una dipendenza a un file che ogni app copierà.
- *
- * **I colori sono tre token di fondo**: `destructive`, `primary`, `success`.
- * Manca il quarto — `--warning` è il crema pallido del badge (#FBE8C4) e come
- * riempimento di una barra sparisce sul fondo della card. Non è stato inventato
- * niente: il buco è segnalato alla riga della **tavolozza estesa** in
- * `CHECKLIST.md`.
- */
-const LIVELLI = [
-  { parola: 'Troppo debole', minimo: 0, barra: 'bg-destructive', testo: 'text-destructive-subtle-foreground' },
-  { parola: 'Debole', minimo: 36, barra: 'bg-destructive', testo: 'text-destructive-subtle-foreground' },
-  { parola: 'Media', minimo: 60, barra: 'bg-primary', testo: 'text-accent-ink' },
-  { parola: 'Forte', minimo: 80, barra: 'bg-success', testo: 'text-success-subtle-foreground' },
-]
-
-function robustezza(password: string, email: string, tutteLeRegole: boolean) {
-  if (password.length === 0) return -1
-
-  const alfabeto =
-    (/[a-zà-öø-ÿ]/.test(password) ? 26 : 0) +
-    (/[A-ZÀ-ÖØ-Þ]/.test(password) ? 26 : 0) +
-    (/\d/.test(password) ? 10 : 0) +
-    (/[^\p{L}\p{N}]/u.test(password) ? 33 : 0)
-  const entropia = password.length * Math.log2(Math.max(alfabeto, 2))
-
-  let livello = LIVELLI.reduce((acc, l, i) => (entropia >= l.minimo ? i : acc), 0)
-
-  // Le penalità che l'entropia non vede.
-  if (PASSWORD_PIU_USATE.has(password.toLowerCase())) livello = 0
-  const regolaEmail = REGOLE_PASSWORD.find((r) => r.id === 'non-email')!
-  if (!regolaEmail.prova(password, email)) livello = Math.min(livello, 1)
-
-  /*
-   * **La barra non dice «forte» su una password che il modulo rifiuta.**
-   * Misurato il 2026-09-20: `tegola-ponte-neve` ha entropia da «forte» e
-   * fallisce due requisiti — la barra avrebbe promesso una cosa e «Avanti» ne
-   * avrebbe fatta un'altra. I due controlli misurano cose diverse (entropia
-   * contro composizione) e vanno bene tutti e due, ma quello che si **vede**
-   * dev'essere d'accordo con quello che **succede**.
-   */
-  if (!tutteLeRegole) livello = Math.min(livello, 2)
-
-  return livello
-}
-
-function RobustezzaPassword({
-  password,
-  email = '',
-  tutteLeRegole,
-}: {
-  password: string
-  email?: string
-  tutteLeRegole: boolean
-}) {
-  const livello = robustezza(password, email, tutteLeRegole)
-
-  return (
-    <div className="flex flex-col gap-1.5">
-      <div aria-hidden className="flex gap-1">
-        {LIVELLI.map((l, i) => (
-          <span
-            key={l.parola}
-            className={cn(
-              'h-1 flex-1 rounded-full',
-              livello >= 0 && livello >= i ? LIVELLI[livello].barra : 'bg-border'
-            )}
-          />
-        ))}
-      </div>
-      <p aria-live="polite" className="text-sm leading-normal text-muted-foreground">
-        {livello >= 0 ? (
-          <>
-            Robustezza:{' '}
-            <span className={cn('font-medium', LIVELLI[livello].testo)}>
-              {LIVELLI[livello].parola.toLowerCase()}
-            </span>
-          </>
-        ) : (
-          'Robustezza: scrivi una password'
-        )}
-      </p>
-    </div>
-  )
-}
-
-/**
- * Il riscontro che le due password coincidono — chiesto da Francesco il
- * 2026-09-20, e non è la stessa cosa del rifiuto all'invio: qui si vede
- * **mentre si scrive**, che è il momento in cui costa correggere.
- *
- * Compare solo quando nel secondo campo c'è qualcosa: prima non c'è niente da
- * confrontare, e una crocetta rossa su un campo vuoto sarebbe un rimprovero per
- * non aver ancora cominciato. Il contenitore però resta montato sempre, o
- * `aria-live` non annuncerebbe la comparsa.
- */
-function CoincidonoPassword({ password, ripeti }: { password: string; ripeti: string }) {
-  const coincidono = password === ripeti
-  return (
-    <div aria-live="polite">
-      {ripeti.length > 0 ? (
-        <p
-          className={cn(
-            'flex items-center gap-2 text-sm leading-normal',
-            coincidono
-              ? 'text-success-subtle-foreground'
-              : 'text-destructive-subtle-foreground'
-          )}
-        >
-          {coincidono ? (
-            <CheckIcon aria-hidden className="size-3.5 shrink-0" />
-          ) : (
-            <XIcon aria-hidden className="size-3.5 shrink-0" />
-          )}
-          {coincidono ? 'Le due password coincidono' : 'Le due password non coincidono'}
-        </p>
-      ) : null}
-    </div>
-  )
-}
-
 
 type Errori = Record<string, string>
 
@@ -648,7 +261,7 @@ type Errori = Record<string, string>
  * siano obbligatori è una cosa che sa la pagina.
  *
  * Il form è **non controllato**: i valori li legge `FormData` all'invio, come
- * in `pagina-login`. Lo stato tenuto qui è solo il passo, il massimo passo
+ * in `tassullo-accesso`. Lo stato tenuto qui è solo il passo, il massimo passo
  * raggiunto, gli errori e la categoria scelta — quest'ultima perché la scelta
  * a schede cambia l'etichetta del campo sotto.
  */
@@ -657,19 +270,18 @@ function Registrazione({ passoIniziale = 1 }: { passoIniziale?: number }) {
   const [raggiunto, setRaggiunto] = useState(passoIniziale)
   const [errori, setErrori] = useState<Errori>({})
   const [categoria, setCategoria] = useState('impresa')
-  const [mostraPassword, setMostraPassword] = useState(false)
   /*
    * Email, password e ripetizione sono **controllate**, e gli altri campi no.
    * Non è incoerenza: il riscontro dei requisiti e quello della coincidenza
    * devono aggiornarsi a ogni battuta, e per farlo serve il valore a ogni
    * render. Tutto il resto lo legge `FormData` all'invio, come in
-   * `pagina-login`, perché su quei campi non c'è niente da mostrare mentre si
+   * `tassullo-accesso`, perché su quei campi non c'è niente da mostrare mentre si
    * scrive.
    */
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [ripeti, setRipeti] = useState('')
-  const statoPassword = useStatoPassword(password, email)
+  const requisiti = useRequisiti(password, email)
   const [consensi, setConsensi] = useState({ uso: false, privacy: false, novita: false })
 
   function vaiA(n: number) {
@@ -688,33 +300,9 @@ function Registrazione({ passoIniziale = 1 }: { passoIniziale?: number }) {
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))
         nuovi.email = 'Scrivi un indirizzo email valido.'
 
-      /*
-       * Gli stessi `REGOLE_PASSWORD` che la lista mostra: una fonte sola,
-       * quindi ciò che si vede e ciò che «Avanti» rifiuta non possono
-       * divergere. Il rifiuto nomina **quello che manca**, non la regola
-       * generica.
-       */
-      const { mancanti, esitoViolata } = statoPassword
-      if (password.length === 0) nuovi.password = 'Scegli una password.'
-      else if (esitoViolata === 'in-corso')
-        nuovi.password = 'Aspetta il controllo sulle password più usate.'
-      else if (mancanti.length === 1)
-        nuovi.password = `Manca una cosa: ${mancanti[0].testo.toLowerCase()}.`
-      else if (mancanti.length > 1)
-        /*
-         * Con sei regole, elencarle tutte faceva un muro di testo sotto un
-         * elenco che le mostra già, una per riga e col segno di spunta: il
-         * messaggio rimanda lì invece di ripeterlo peggio.
-         */
-        nuovi.password = `Mancano ${mancanti.length} requisiti: li trovi segnati qui sopra.`
-
-      /*
-       * La coincidenza si controlla **sempre**, non solo se la password passa
-       * i requisiti: con un `else if` una password corta nascondeva anche la
-       * ripetizione sbagliata, cioè due difetti al prezzo di un messaggio.
-       */
-      if (ripeti.length === 0) nuovi.ripeti = 'Ripeti la password.'
-      else if (password !== ripeti) nuovi.ripeti = 'Le due password non coincidono.'
+      const { errorePassword, erroreRipeti } = erroriNuovaPassword(password, ripeti, requisiti)
+      if (errorePassword) nuovi.password = errorePassword
+      if (erroreRipeti) nuovi.ripeti = erroreRipeti
     }
 
     if (passo === 2) {
@@ -749,11 +337,12 @@ function Registrazione({ passoIniziale = 1 }: { passoIniziale?: number }) {
   ]
 
   return (
-    <GuscioAccesso
+    <AccessoCornice
       titolo={titoli[passo - 1]}
       descrizione={sottotitoli[passo - 1]}
-      larghezza={LARGHEZZA_REGISTRAZIONE}
+      larga
     >
+      <h2 className="sr-only">Passi della registrazione</h2>
       <Stepper
         role="group"
         aria-orientation={undefined}
@@ -806,54 +395,15 @@ function Registrazione({ passoIniziale = 1 }: { passoIniziale?: number }) {
                     </FieldDescription>
                     <FieldError>{errori.email}</FieldError>
                   </Field>
-                  <Field data-invalid={!!errori.password}>
-                    <FieldLabel htmlFor="reg-password">Password</FieldLabel>
-                    <InputGroup>
-                      <InputGroupInput
-                        id="reg-password"
-                        name="password"
-                        type={mostraPassword ? 'text' : 'password'}
-                        autoComplete="new-password"
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        aria-describedby="reg-requisiti"
-                        aria-invalid={!!errori.password || undefined}
-                      />
-                      <InputGroupAddon align="inline-end">
-                        <InputGroupButton
-                          onClick={() => setMostraPassword((m) => !m)}
-                          aria-pressed={mostraPassword}
-                        >
-                          {mostraPassword ? 'Nascondi' : 'Mostra'}
-                        </InputGroupButton>
-                      </InputGroupAddon>
-                    </InputGroup>
-                    <RobustezzaPassword
-                      password={password}
-                      email={email}
-                      tutteLeRegole={statoPassword.tutte}
-                    />
-                    <RequisitiPassword
-                      id="reg-requisiti"
-                      esiti={statoPassword.esiti}
-                      fatte={statoPassword.fatte}
-                    />
-                    <FieldError>{errori.password}</FieldError>
-                  </Field>
-                  <Field data-invalid={!!errori.ripeti}>
-                    <FieldLabel htmlFor="reg-ripeti">Ripeti la password</FieldLabel>
-                    <Input
-                      id="reg-ripeti"
-                      name="ripeti"
-                      type={mostraPassword ? 'text' : 'password'}
-                      autoComplete="new-password"
-                      value={ripeti}
-                      onChange={(e) => setRipeti(e.target.value)}
-                      aria-invalid={!!errori.ripeti || undefined}
-                    />
-                    <CoincidonoPassword password={password} ripeti={ripeti} />
-                    <FieldError>{errori.ripeti}</FieldError>
-                  </Field>
+                  <NuovaPassword
+                    password={password}
+                    onPassword={setPassword}
+                    ripeti={ripeti}
+                    onRipeti={setRipeti}
+                    requisiti={requisiti}
+                    errorePassword={errori.password}
+                    erroreRipeti={errori.ripeti}
+                  />
                 </FieldGroup>
               </StepperContent>
             </div>
@@ -1078,7 +628,7 @@ function Registrazione({ passoIniziale = 1 }: { passoIniziale?: number }) {
           Accedi
         </Button>
       </FieldDescription>
-    </GuscioAccesso>
+    </AccessoCornice>
   )
 }
 
@@ -1129,171 +679,81 @@ export const RegistrazionePasso3: Story = {
 }
 
 /**
- * **L'esito della registrazione.** È `Empty`: icona, titolo, descrizione,
- * azione — corrispondenza esatta, niente da scrivere.
- *
- * Le parole descrivono **un'azione che esiste**: «rispedisci» rimanda la
- * stessa mail, «cambia indirizzo» torna al passo 1. Non c'è nessun «torna
- * indietro», perché da qui non c'è un indietro.
+ * L'esito della registrazione, con `tassullo-accesso-esito`: c'è una mail da
+ * aprire.
  */
 export const EsitoRegistrazione: Story = {
   name: 'Registrati — esito',
   render: () => (
-    <GuscioAccesso titolo="Controlla la posta">
-      <Empty className="border-0 p-0">
-        <EmptyHeader>
-          <EmptyMedia variant="icon">
-            <MailIcon />
-          </EmptyMedia>
-          {/*
-           * Niente `EmptyTitle` qui: il titolo della schermata lo dà già il
-           * guscio. Con tutti e due, «Controlla la posta» e «Ti abbiamo
-           * mandato un link» si leggevano come due intestazioni che dicono la
-           * stessa cosa — visto a video, nessuna misura lo prende.
-           */}
-          <EmptyDescription>
-            Abbiamo mandato un link di conferma a{' '}
-            <span className="font-medium text-foreground">mario.rossi@studio.it</span>.
-            Aprilo per attivare l’accesso.
-          </EmptyDescription>
-        </EmptyHeader>
-        <EmptyContent className="w-full gap-2">
+    <AccessoEsito
+      tipo="posta"
+      titolo="Controlla la posta"
+      descrizione={
+        <>
+          Abbiamo mandato un link di conferma a{' '}
+          <span className="font-medium text-foreground">mario.rossi@esempio.it</span>. Aprilo per
+          attivare l’accesso.
+        </>
+      }
+      azioni={
+        <>
           <Button className="w-full">Rispedisci il link</Button>
           <Button variant="link">Ho sbagliato indirizzo</Button>
-        </EmptyContent>
-      </Empty>
-      <FieldDescription className="text-center">
-        Se non arriva, guarda nella posta indesiderata.
-      </FieldDescription>
-    </GuscioAccesso>
+        </>
+      }
+      nota="Se non arriva, guarda nella posta indesiderata."
+    />
   ),
 }
 
 /**
- * **Password dimenticata.** Il guscio, un campo e un bottone: la schermata
- * più piccola delle cinque, ed è la prova che il guscio regge anche quando
- * dentro non c'è quasi niente.
- *
- * «Se l'indirizzo è registrato» non è cautela retorica: la risposta è la
+ * Password dimenticata: `tassullo-richiesta-link` nella cornice. La nota è la
  * stessa per un indirizzo che esiste e per uno che no, o la pagina direbbe a
- * chiunque chi è iscritto. Il testo lo dichiara invece di far credere il
- * contrario.
+ * chiunque chi è iscritto.
  */
 export const PasswordDimenticata: Story = {
   name: 'Password dimenticata',
   render: () => (
-    <GuscioAccesso
+    <AccessoCornice
       titolo="Password dimenticata"
       descrizione="Scrivi l’indirizzo con cui entri: ti mandiamo un link per sceglierne una nuova."
     >
-      <form
-        onSubmit={(e) => {
-          e.preventDefault()
-        }}
-        noValidate
-      >
-        <FieldGroup>
-          <Field>
-            <FieldLabel htmlFor="pd-email">Email</FieldLabel>
-            <Input
-              id="pd-email"
-              name="email"
-              type="email"
-              autoComplete="username"
-              placeholder="nome@studio.it"
-            />
-            <FieldDescription>
-              Se l’indirizzo è registrato, il link arriva entro pochi minuti.
-            </FieldDescription>
-          </Field>
-          <Button type="submit" className="w-full">
-            Manda il link
-          </Button>
-        </FieldGroup>
-      </form>
+      <RichiestaLink
+        onInvia={() => {}}
+        nota="Se l’indirizzo è registrato, il link arriva entro pochi minuti."
+      />
       <FieldDescription className="text-center">
         <Button type="button" variant="link" className="h-auto p-0">
           Torna all’accesso
         </Button>
       </FieldDescription>
-    </GuscioAccesso>
+    </AccessoCornice>
   ),
 }
 
-/**
- * **Reimposta la password.** Si arriva qui dal link della mail, quindi
- * l'indirizzo è già noto e non si richiede: due campi e un bottone.
- *
- * `Alert` per il caso in cui il link sia vecchio — ed è **un avviso, non un
- * testo tinto**: `text-destructive` su fondo di card dà 3.52:1 (la seconda
- * trappola del `CLAUDE.md`).
- *
- * Il **misuratore di robustezza** andrebbe sotto il primo campo e **non è
- * qui**: resta dell'app (deciso il 2026-09-19). Somiglia alla barra dei passi
- * e non lo è — quella è un `tablist` di schede che si cliccano.
- */
-/**
- * Il modulo della password nuova. Gli stessi `REGOLE_PASSWORD` e lo stesso
- * riscontro di coincidenza del passo 1 della registrazione: sono i due punti in
- * cui si **sceglie** una password, e se dicessero cose diverse una delle due
- * mentirebbe.
- *
- * Qui l'email non c'è — si arriva dal link, l'indirizzo lo sa già il server —
- * quindi la regola «non contiene il tuo indirizzo email» passa da sé. È voluto:
- * la regola sa cavarsela senza il dato, invece di sparire dall'elenco e far
- * sembrare che i requisiti siano due in una pagina e tre nell'altra.
- */
 function ModuloNuovaPassword() {
   const [password, setPassword] = useState('')
   const [ripeti, setRipeti] = useState('')
-  const [mostra, setMostra] = useState(false)
-  const statoPassword = useStatoPassword(password)
-
+  const [errori, setErrori] = useState({})
+  const requisiti = useRequisiti(password)
   return (
     <form
       onSubmit={(e) => {
         e.preventDefault()
+        setErrori(erroriNuovaPassword(password, ripeti, requisiti))
       }}
       noValidate
     >
       <FieldGroup>
-        <Field>
-          <FieldLabel htmlFor="rp-nuova">Nuova password</FieldLabel>
-          <InputGroup>
-            <InputGroupInput
-              id="rp-nuova"
-              name="nuova"
-              type={mostra ? 'text' : 'password'}
-              autoComplete="new-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              aria-describedby="rp-requisiti"
-            />
-            <InputGroupAddon align="inline-end">
-              <InputGroupButton onClick={() => setMostra((m) => !m)} aria-pressed={mostra}>
-                {mostra ? 'Nascondi' : 'Mostra'}
-              </InputGroupButton>
-            </InputGroupAddon>
-          </InputGroup>
-          <RobustezzaPassword password={password} tutteLeRegole={statoPassword.tutte} />
-          <RequisitiPassword
-            id="rp-requisiti"
-            esiti={statoPassword.esiti}
-            fatte={statoPassword.fatte}
-          />
-        </Field>
-        <Field>
-          <FieldLabel htmlFor="rp-ripeti">Ripeti la password</FieldLabel>
-          <Input
-            id="rp-ripeti"
-            name="ripeti"
-            type={mostra ? 'text' : 'password'}
-            autoComplete="new-password"
-            value={ripeti}
-            onChange={(e) => setRipeti(e.target.value)}
-          />
-          <CoincidonoPassword password={password} ripeti={ripeti} />
-        </Field>
+        <NuovaPassword
+          etichetta="Nuova password"
+          password={password}
+          onPassword={setPassword}
+          ripeti={ripeti}
+          onRipeti={setRipeti}
+          requisiti={requisiti}
+          {...errori}
+        />
         <Button type="submit" className="w-full">
           Salva la password
         </Button>
@@ -1303,24 +763,16 @@ function ModuloNuovaPassword() {
 }
 
 /**
- * **Reimposta la password.** È l'approdo del link che arriva per mail:
- * l'avviso dice quanto vale il link, poi il campo della password nuova con
- * «Mostra» dentro e l'elenco dei requisiti sotto, legato al campo.
+ * Reimposta la password: l'approdo del link che arriva per mail. L'avviso dice
+ * quanto vale il link, poi `tassullo-nuova-password` nella cornice larga.
  */
 export const ReimpostaPassword: Story = {
   name: 'Reimposta la password',
   render: () => (
-    <GuscioAccesso
+    <AccessoCornice
       titolo="Scegli una password nuova"
       descrizione="Vale da subito: al prossimo accesso userai questa."
-      /*
-       * `max-w-lg` come le schermate di registrazione, e per la stessa ragione:
-       * questa **non è più** una schermata minima — porta lo stesso blocco
-       * password, sei requisiti, e a `max-w-sm` restavano in colonna sola con
-       * «Salva la password» spinto giù. La soglia è la stessa dei campi
-       * affiancati.
-       */
-      larghezza={LARGHEZZA_REGISTRAZIONE}
+      larga
     >
       <Alert>
         <ShieldCheckIcon />
@@ -1330,37 +782,28 @@ export const ReimpostaPassword: Story = {
         </AlertDescription>
       </Alert>
       <ModuloNuovaPassword />
-    </GuscioAccesso>
+    </AccessoCornice>
   ),
 }
 
 /**
- * **Verifica dell'email.** È l'approdo del link di conferma, ed è di nuovo
- * `Empty` — ma dice un'altra cosa dall'esito della registrazione: lì si
- * aspetta, qui è fatto.
- *
- * L'azione è una sola e porta avanti: «Vai all'accesso». Un «torna indietro»
- * qui sarebbe falso — si arriva da una mail, non da una pagina.
+ * Verifica dell'email: l'approdo del link di conferma. L'azione è una sola e
+ * porta avanti: da una mail non c'è un «indietro».
  */
 export const VerificaEmail: Story = {
   name: 'Verifica email',
   render: () => (
-    <GuscioAccesso titolo="Indirizzo confermato">
-      <Empty className="border-0 p-0">
-        <EmptyHeader>
-          <EmptyMedia variant="icon">
-            <CheckIcon />
-          </EmptyMedia>
-          <EmptyDescription>
-            Il tuo accesso a Studio è attivo. Entra con{' '}
-            <span className="font-medium text-foreground">mario.rossi@studio.it</span> e
-            la password che hai scelto.
-          </EmptyDescription>
-        </EmptyHeader>
-        <EmptyContent className="w-full">
-          <Button className="w-full">Vai all’accesso</Button>
-        </EmptyContent>
-      </Empty>
-    </GuscioAccesso>
+    <AccessoEsito
+      tipo="riuscito"
+      titolo="Indirizzo confermato"
+      descrizione={
+        <>
+          Il tuo accesso a Studio è attivo. Entra con{' '}
+          <span className="font-medium text-foreground">mario.rossi@esempio.it</span> e la password
+          che hai scelto.
+        </>
+      }
+      azioni={<Button className="w-full">Vai all’accesso</Button>}
+    />
   ),
 }

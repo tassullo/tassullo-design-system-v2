@@ -4733,3 +4733,21 @@ Ogni causa è stata cercata nel codice prima di correggere; le cinque prove nuov
 **Azioni e percorso si decidono in una misura sola** (`disponi`). La prima stesura aveva due misure, una per i bottoni e una per il percorso: a sei larghezze su 128 la fascia passava per una forma sbagliata prima di fermarsi, perché il percorso guardava il posto dei bottoni di prima. L'ha trovato il gate, con una prova che in locale da sola passava. Con la misura unica le forme di passaggio sono zero, anche col processore rallentato 12 volte.
 
 **Limite.** Quando le azioni sono già tutte nel menu e il primo livello è lungo, il nome ha ciò che resta: «Sistemi costruttivi» a 440px in touch lascia 98px. Succedeva anche prima.
+
+## 121. `tassullo-accesso`: la schermata d'accesso diventa un blocco (#291, Francesco, 2026-12-24)
+
+**Perché un blocco.** `tassullo-pagina-login` era una pagina d'esempio, e per la regola di §70 le pagine si leggono e si ricompongono. Le tre app l'avevano ricomposta in tre modi diversi. La schermata d'accesso è però la stessa in ogni app, salvo nome e descrizione: è un componente, non un esempio. La pagina d'esempio è tolta dal registry, perché ne sarebbe la copia.
+
+**Il bottone Microsoft è sempre `outline`**, scelto da Francesco fra la variante chiara e quella arancio di prima. Sull'arancio il marchio a colori si confonde: in chiaro il giallo fa 1.13:1 e il rosso 1.82:1, contro 1.59 e 3.26 sul bottone chiaro. Cade la regola «la via unica è primaria». L'etichetta è una, «Accedi con account aziendale», e non è una prop.
+
+**I campi li porta il blocco**, scelta di Francesco. L'alternativa era un blocco che tenesse cornice e parte Microsoft, coi campi passati dall'app. Il costo della scelta è che ciò che serve alla sola Studio diventa prop: `avviso` (l'email da confermare, col reinvio del link e il controllo anti-bot), `titoloErrore`, `dominioAziendale`, `etichettaRegistrati`. Una necessità nuova di Studio passa di qui.
+
+**Accesso completo, a pezzi separati** (Francesco, lo stesso giorno: il design system «va reso il più ampio possibile», e sono le app a scegliere). Le schermate intorno all'accesso esistevano solo in Studio e nelle nostre scene. Ora sono quattro item, e ogni app installa quelli che le servono: `tassullo-accesso-cornice`, `tassullo-accesso-esito`, `tassullo-richiesta-link`, `tassullo-nuova-password`, più `requisiti-password` in `lib/`. All'accesso si sono aggiunti `verifica`/`verificato`, i collegamenti veri (`linkPasswordDimenticata`, `linkRegistrati`: elementi del router e non gestori, così si aprono anche in un'altra scheda), `autoFocus`, `onEmail`, `piede`. Tutto facoltativo: ciò che non si passa non compare. A Studio restano i campi della registrazione, la bozza, Turnstile e le chiamate al server.
+
+**I requisiti della password li dichiara l'app, senza un valore di serie**: devono essere quelli del suo server, e un elenco predefinito prometterebbe regole che il server non ha. **L'elenco consigliato è quello completo** (`requisitiConsigliati`: 12 caratteri, maiuscole e minuscole, un numero, un simbolo, niente pezzi dell'email), scelto da Francesco su un confronto reso contro la sola lunghezza, che è ciò che raccomanda NIST SP 800-63B e che la sessione consigliava. Un'app può passarne un altro. Vale solo se il server applica le stesse regole: Studio oggi controlla la sola lunghezza (10), e lo aggiorna con l'adozione. La barra della robustezza non decide niente, e finché manca un requisito non supera «debole».
+
+**In attesa si spegne tutto**, non la sola via premuta: due accessi insieme non hanno senso. **Un campo vuoto** riporta lì il cursore e non chiama l'app; il bottone non si spegne, perché con la compilazione automatica del browser un campo pieno può sembrare vuoto finché non si clicca.
+
+**`messaggioErroreMicrosoft`** (item `errori-accesso`) legge nome, codice e messaggio, perché alcune versioni di MSAL mettono nel messaggio il solo indirizzo della documentazione. La rete si prova prima della configurazione.
+
+**A 320px in touch** «Accedi con account aziendale» usciva dal bottone: ora va a capo. Succede anche nelle tre app, finché non adottano il blocco.

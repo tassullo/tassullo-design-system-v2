@@ -381,8 +381,8 @@ Vanno decise nell'app, durante la migrazione.
   `@/hooks/use-soglia`). Come si sceglie: si apre la
   pagina, si restringe la finestra, e la soglia è la larghezza sotto cui una colonna che
   serve va a capo o si tronca. Si scrive come `(min-width: …)` nella pagina.
-- **Il logo Microsoft** del bottone d'accesso resta dell'app: nella pagina d'esempio
-  `tassullo-pagina-login` arriva come nodo, `logoMicrosoft`.
+- **Il logo Microsoft** del bottone d'accesso resta dell'app: al blocco `tassullo-accesso`
+  arriva come nodo, `logoMicrosoft`.
 - **Il calendario a eventi** vuole dal backend, per ogni evento, un inizio e una fine
   (`end` esclusivo: un fermo del solo 9 settembre finisce alle 00:00 del 10), le mezzanotti
   del fuso di visualizzazione per gli eventi di un giorno intero, e un `id` stabile.

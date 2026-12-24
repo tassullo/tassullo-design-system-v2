@@ -798,7 +798,7 @@ ha i propri equivalenti con un prefisso suo.
 | Pubblicazioni | segnaposto | `tassullo-empty-state` |
 | Admin | utenti e ruoli, a tab | `tassullo-pagina-admin` (i ruoli si cambiano da un dialogo, non più nella riga) |
 | AdminBC | manutenzione del collegamento col gestionale | nessuna pagina modello: `tassullo-page-header` + `tassullo-indicatori` + `tassullo-data-table` + `tassullo-confirm-dialog` |
-| Login | accesso con Microsoft | `tassullo-pagina-login` |
+| Login | accesso con Microsoft | `tassullo-accesso` |
 
 I quattro componenti: la colonna di navigazione → `tassullo-app-shell`; i tre editor
 dentro Prodotto e Sistema sono nelle righe delle loro pagine.
