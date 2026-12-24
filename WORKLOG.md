@@ -16214,7 +16214,9 @@ Proposta arrivata dalle app. Francesco ha scelto su due confronti resi: bottone 
 
 **Test.** `check:statici`, tipi, lint, build e `build-storybook` verdi. `test:a11y`: 773 scene; tre passate verdi al primo giro, la quarta (chiaro, popup chiuso) al secondo. `test:webkit`: 58 su 59 al primo giro, 59 su 59 al secondo.
 
-**Due prove cadute al primo giro, tutte e due di `pdf-preview`**, file non toccato: `Pagina Iniziale` in Chromium e `Zoom in una griglia, prova` in WebKit («expected 0 to be greater than 0»: la pagina non era ancora disegnata). Axe, WebKit, build e statici giravano insieme; una alla volta passano. Coerente con quanto già annotato (il lettore del PDF parte tardi a macchina carica), ma la causa non è stata isolata.
+**Test sulla forma finale**, coi pezzi per le schermate intorno e l'elenco completo dei requisiti (variante B, scelta da Francesco): `test:a11y` 794 scene, 3176 scansioni, 0 violazioni; `test:webkit` 59 su 59; statici, build e `build-storybook` verdi, un gate alla volta e tutti al primo giro.
+
+**Due prove cadute al primo giro della prima forma, tutte e due di `pdf-preview`**, file non toccato: `Pagina Iniziale` in Chromium e `Zoom in una griglia, prova` in WebKit («expected 0 to be greater than 0»: la pagina non era ancora disegnata). Axe, WebKit, build e statici giravano insieme; una alla volta passano. Coerente con quanto già annotato (il lettore del PDF parte tardi a macchina carica), ma la causa non è stata isolata.
 
 **Foto.** Nei due motori, a 320, 375 e 1000px: nessuno sbordo.
 
@@ -16222,5 +16224,5 @@ Proposta arrivata dalle app. Francesco ha scelto su due confronti resi: bottone 
 
 #### Aperti
 
-- Versione nuova, poi l'adozione in Anagrafe, Studio e Officina.
+- Versione nuova, poi l'adozione in Anagrafe, Studio e Officina. In Studio il server deve applicare le stesse regole della password: oggi controlla la sola lunghezza, 10.
 - Proposte ancora aperte: #157 (lotto 4) e #70 (rinviata).
