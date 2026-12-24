@@ -4685,3 +4685,13 @@ Ogni causa è stata cercata nel codice prima di correggere; le cinque prove nuov
 **Due particolari che le app avevano già pagato.** `ConfirmDialog` comunica la chiusura anche dopo la conferma: senza un segno, quella chiusura annullerebbe l'uscita appena ripartita. E se le modifiche si salvano a dialogo aperto, l'uscita chiesta prosegue da sola.
 
 **Anagrafe** ha una cosa in più che il blocco non prende: un registro di pagina di chi ha modifiche. Resta nell'app, che ne passa il risultato ad `attiva`.
+
+## 117. Supporto: note interne nel filo, correzione sul posto, «Risolta» e «Non si farà» (#262, Francesco, 2026-12-24)
+
+**Le note interne stanno nel filo, in giallo.** Fra nel filo in giallo (A), nel filo in grigio (B) e in un riquadro a parte come oggi in Anagrafe (C), scelta la A: chi risponde vede in un posto solo, in ordine di data, che cosa l'utente ha letto e che cosa no. Il grigio in modalità scura quasi non si nota. Il filo mostra ciò che riceve: a chi non deve leggere le note non le manda il server.
+
+**«Modifica» è l'unica azione.** La proposta chiedeva azioni per messaggio, con «Modifica» come esempio; uno spazio libero per altre non ha ancora un uso, e si aggiunge quando c'è. `onModifica` riceve il messaggio e il testo; se fallisce il campo resta aperto e mostra la frase dell'errore, perché il testo scritto non si perda.
+
+**La chiusura si aggiunge, non sostituisce.** `STATO_RICHIESTA` e il valore `chiusa` restano: sono il contratto dei server. `chiusura` (`risolta`, `non_si_fara`) è un campo facoltativo in più, coi nomi già usati da Anagrafe, e `STATO_VISIBILE[statoVisibile(richiesta)]` dà nome e tono. Senza il campo si legge «Chiusa», come prima.
+
+**`autore` è facoltativo** nel messaggio e in `Risposta`: a chi ha scritto la richiesta non si dice chi ha risposto. Un'app che leggeva `Risposta.autore` come testo certo deve prevedere che manchi.

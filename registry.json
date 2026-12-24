@@ -123,7 +123,7 @@
       "registryDependencies": [
         "@tassullo/toni"
       ],
-      "docs": "  import { STATO_RICHIESTA, TIPO_RICHIESTA, formattaDataOra } from '@/lib/supporto'\n  import { TONO } from '@/lib/toni'\n\n  const s = STATO_RICHIESTA[richiesta.stato]\n  <Badge className={TONO[s.tono]}>{s.testo}</Badge>\n\nI valori e i nomi dei campi sono quelli del contratto del server del supporto\n(errore, richiesta, domanda; ricevuta, aperta, in_lavorazione, chiusa): il tipo\n«Proposta» ha per valore `richiesta`. Il tipo `Richiesta` porta i soli campi che\nle pagine modello leggono; un'app che ne riceve altri lo estende nel suo codice.\n\n`DatiRichiesta` è ciò che consegna il dialogo `tassullo-richiesta-supporto`.\n\n`RichiestaAmministratore`, `invioFallito`, `StatoCollegamento` e\n`VARIABILI_COLLEGAMENTO` servono alla pagina dell'amministratore\n(`tassullo-pagina-supporto-admin`); `formattaData` scrive la sola data."
+      "docs": "  import { STATO_VISIBILE, statoVisibile, TIPO_RICHIESTA, formattaDataOra } from '@/lib/supporto'\n  import { TONO } from '@/lib/toni'\n\n  const s = STATO_VISIBILE[statoVisibile(richiesta)]\n  <Badge className={TONO[s.tono]}>{s.testo}</Badge>\n\nI valori e i nomi dei campi sono quelli del contratto del server del supporto\n(errore, richiesta, domanda; ricevuta, aperta, in_lavorazione, chiusa): il tipo\n«Proposta» ha per valore `richiesta`. Il tipo `Richiesta` porta i soli campi che\nle pagine modello leggono; un'app che ne riceve altri lo estende nel suo codice.\n\nUna richiesta chiusa dice com'è finita se il server manda `chiusura`\n(`risolta` o `non_si_fara`): «Risolta» o «Non si farà». Senza, resta «Chiusa».\n\n`DatiRichiesta` è ciò che consegna il dialogo `tassullo-richiesta-supporto`.\n\n`RichiestaAmministratore`, `invioFallito`, `StatoCollegamento` e\n`VARIABILI_COLLEGAMENTO` servono alla pagina dell'amministratore\n(`tassullo-pagina-supporto-admin`); `formattaData` scrive la sola data."
     },
     {
       "name": "tassullo-controllo",
@@ -1773,9 +1773,10 @@
       "name": "tassullo-filo-messaggi",
       "type": "registry:block",
       "title": "Filo di messaggi",
-      "description": "Un filo di messaggi dal più vecchio al più recente: autore, data e ora (gg/mm/aaaa, hh:mm, ora italiana) e il testo intero, con i suoi a capo, che va a capo anche con indirizzi lunghi. Una frase quando è vuoto.",
+      "description": "Un filo di messaggi dal più vecchio al più recente, con le note interne distinte e la correzione sul posto: autore, data e ora (gg/mm/aaaa, hh:mm, ora italiana) e il testo intero, con i suoi a capo, che va a capo anche con indirizzi lunghi. Una frase quando è vuoto.",
       "dependencies": [
-        "cn"
+        "cn",
+        "lucide-react"
       ],
       "files": [
         {
@@ -1785,10 +1786,16 @@
         }
       ],
       "registryDependencies": [
+        "@tassullo/alert",
+        "@tassullo/badge",
+        "@tassullo/button",
         "@tassullo/item",
-        "@tassullo/tema"
+        "@tassullo/spinner",
+        "@tassullo/tema",
+        "@tassullo/textarea",
+        "@tassullo/toni"
       ],
-      "docs": "Un blocco, un uso:\n\n  <FiloMessaggi messaggi={risposte} vuoto=\"Nessuna risposta ancora\" />\n\nOgni messaggio ha `id`, `autore`, `testo` e `data` (una `Date` o un istante\nISO con il fuso). Arrivano in qualunque ordine: il filo li mette dal più\nvecchio. Il testo si mostra intero, con gli a capo, e un indirizzo lungo va a\ncapo dentro il riquadro."
+      "docs": "Un blocco, un uso:\n\n  <FiloMessaggi messaggi={risposte} vuoto=\"Nessuna risposta ancora\" />\n\nOgni messaggio ha `id`, `testo`, `data` (una `Date` o un istante ISO con il\nfuso) e, se si deve vedere, `autore`. Arrivano in qualunque ordine: il filo li mette dal più\nvecchio. Il testo si mostra intero, con gli a capo, e un indirizzo lungo va a\ncapo dentro il riquadro.\n\n`interna: true` ne fa una nota interna, in giallo, fra gli altri messaggi in\nordine di data: a chi non deve leggerla non la manda il server.\n`onModifica(messaggio, testo)` aggiunge «Modifica» ai messaggi, note escluse:\nil testo si corregge sul posto, e se la funzione lancia un errore il campo\nresta aperto e ne mostra la frase."
     },
     {
       "name": "tassullo-richiesta-supporto",
