@@ -16117,7 +16117,7 @@ Francesco ha scelto la «variante A» per le note interne. Ragionamento in `docs
 - `lib/supporto.ts`: `ChiusuraRichiesta`, `StatoVisibile`, `STATO_VISIBILE`, `statoVisibile`; `chiusura` in `Richiesta`, `note` in `RichiestaScheda`.
 - Scene «Note interne e modifica» e «Senza autore», due prove.
 
-**Test.** __GATE__
+**Test.** `check:statici` e build verdi; `test:a11y` 760 scene, 3040 scansioni, 0 violazioni; `test:webkit` 56 su 56.
 
 **Nota per le app.** Anagrafe: via `FiloRisposte` e `CorreggiRisposta`, via `Chiusura`, `STATO_VISIBILE` e `statoVisibile` propri; risposte e note in un filo solo. `Risposta.autore` può mancare.
 
