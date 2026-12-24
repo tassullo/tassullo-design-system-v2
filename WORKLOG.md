@@ -16157,3 +16157,22 @@ Il lotto 3 (#249 e #262), unito e pubblicato col via di Francesco.
 
 - Anagrafe, Studio e Officina: adozione della `v2.0.53`, una sessione per app. Officina parte dal ramo della migrazione, che è alla `v2.0.51`.
 - Lotto 4: #157. Rinviata: #70.
+
+## 2026-12-24 — `campo-numero`: `Tab` e poi una cifra sostituisce il numero
+
+Difetto trovato dalla sessione di Anagrafe durante l'adozione della `v2.0.53`; Francesco ha dato il via alla correzione. Ragionamento in `docs/DECISIONI.md` §119.
+
+- `blocks/campo-numero.tsx`: la selezione si rimette dopo che il campo si è riscritto con le cifre nude.
+- Scena «Entrare con Tab» e una prova.
+
+**Test.** La prova è rossa sul codice di prima. `Tab` vero in Chromium e WebKit su nove campi: scrivendo `2` si ottiene sempre 2. Clic a sinistra e a destra: il cursore va dove si è cliccato, senza selezione. `test:a11y` 764 scene, 3056 scansioni, 0 violazioni; `test:webkit` 56 su 56; statici, lint e build verdi.
+
+**Nota per le app.** Da reinstallare `tassullo-campo-numero`. Non rompe, nessuna prop nuova. Conviene ricontrollare i valori scritti di recente in Chrome o Edge nei campi con importi, migliaia o decimali fissi.
+
+**Adozioni.** Studio: PR `tassullo/studio#149` unita. Officina: PR `tassullo/officina#14` verso `main`, perché la migrazione era già stata unita. Anagrafe: PR `tassullo/anagrafe#739` aperta.
+
+#### Aperti
+
+- Dopo questa, `v2.0.54`; poi Anagrafe può adottare #250, rimasta ferma per questo difetto.
+- `tassullo-controllo`: se l'indice del registry non si legge (un 503 di GitHub, successo nella CI di Officina) non riprova, e stampa 70 violazioni finte sotto l'errore vero. La CI rilanciata è passata.
+- `page-header`: secondo Anagrafe, con tre livelli e quattro azioni fra 780 e 820px il nome della pagina si taglia o sparisce. Da riprodurre.

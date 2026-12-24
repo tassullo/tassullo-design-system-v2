@@ -4705,3 +4705,15 @@ Ogni causa è stata cercata nel codice prima di correggere; le cinque prove nuov
 **La scheda fa le azioni.** `onRispondi`, `onModificaRisposta` e `onCambiaStato` valgono solo con `amministratore`. Finché la richiesta è «Ricevuta» non c'è una issue su cui scrivere: il campo è spento e lo dice, e le azioni di stato non ci sono. Le note interne si leggono e basta. Chi ha risposto lo vede solo l'amministratore: la pagina toglie l'autore anche se il server lo manda.
 
 **«Chiusa» nel filtro solo se serve**: compare quando di qualche richiesta non si sa com'è finita, altrimenti accanto a «Risolta» e «Non si farà» confonderebbe.
+
+## 119. `campo-numero`: entrando con `Tab` il numero si sostituisce (2026-12-24)
+
+**Il difetto.** In Chromium, `Tab` in un campo che a riposo mostra `1.700` e poi `2` dava `17002`; con `1,50` dava `1,52`. Trovato dalla sessione di Anagrafe che adottava la `v2.0.53`, riprodotto qui con un `Tab` vero. Tocca ogni campo il cui testo cambia entrando: `importo`, `puntoMigliaia`, `decimaliMinimi`, e ogni numero da mille in su.
+
+**La causa.** Chromium seleziona tutto il testo **prima** dell'evento di fuoco. Il campo poi si riscrive con le cifre nude, e un `value` che cambia porta il cursore in fondo. WebKit seleziona dopo, quindi lì con `Tab` il difetto non c'era.
+
+**La correzione.** Se all'arrivo del fuoco tutto il testo è selezionato, lo si riseleziona dopo la riscrittura. La selezione si guarda dopo `onFocus`, così vale anche se è l'app a selezionare lì. Un clic non seleziona niente, come prima.
+
+**Perché le prove non l'avevano visto.** Il `Tab` di `userEvent` seleziona dopo il fuoco, come WebKit: con quello il difetto non si riproduce. La prova nuova rifà l'ordine di Chromium. Un comportamento che dipende dall'ordine fra fuoco e selezione si misura con un tasto vero.
+
+**Limite.** Se è il codice a fare `campo.focus()` e subito dopo `campo.select()`, la riscrittura arriva dopo e la selezione si perde ancora. Chiudere anche questo vorrebbe `flushSync` nell'evento di fuoco, che React rifiuta quando il fuoco arriva da `autoFocus`. Nessuna app l'ha chiesto.
