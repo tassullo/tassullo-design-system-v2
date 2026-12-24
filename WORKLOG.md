@@ -16002,3 +16002,18 @@ Francesco ha chiesto di analizzare le quindici proposte aperte; ne sono usciti q
 - Francesco: guardare le scene; tre cose cambiano aspetto anche in densità normale (controlli di tabella e `file-upload` da 28 a 32px, conferma da 384 a 448px).
 - Poi la versione, col commento di adozione sulle sette issue. Nelle app: un bottone `sm` messo accanto a «Colonne» o ai filtri va portato a misura normale; si tolgono i ripieghi (`perPagina={100}` in Anagrafe, `no-underline!` e «n. 4008» in Officina).
 - Lotti 2, 3 e 4: #140, #141, #276, #273; #249, #262; #157.
+
+## 2026-12-24 — v2.0.51 pubblicata
+
+Francesco ha guardato i confronti prima e dopo delle modifiche che cambiano aspetto, poi: «Sì, unisci» e «Sì, pubblica». PR #279 unita con CI verde (`60e76df`); le sette issue si sono chiuse con l'unione.
+
+- Etichetta annotata `v2.0.51` su `60e76df`, push della sola etichetta.
+- Verifica da fuori: alla `v2.0.51` risponde 200 `registry.json`, e i JSON di tabella, conferma, `file-upload`, ingrandimento, accordion e controllo contengono il codice nuovo; `shadcn view …#v2.0.51` risolve per tabella, ingrandimento e accordion.
+- Commento di adozione su #248, #261, #272, #274, #275, #277, #278.
+- Non rompe chi usa i blocchi. Una prop di `DataTableBody`, che è esportato, ha cambiato nome (`totaleFiltrate` → `totaleMostrabili`): Anagrafe e Studio non lo montano da sé.
+- Due `build-storybook` insieme, da due cartelle con lo stesso `node_modules`, si rovinano la cache a vicenda («Unterminated string literal»): vanno lanciati uno dopo l'altro.
+
+#### Aperti
+
+- Anagrafe, Studio e Officina: adozione della `v2.0.51`.
+- Lotti 2, 3 e 4: #140, #141, #276, #273; #249, #262; #157.
