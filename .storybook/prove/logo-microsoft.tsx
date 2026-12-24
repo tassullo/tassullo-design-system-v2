@@ -1,6 +1,6 @@
 // Il marchio Microsoft, **fuori dal registry**.
 //
-// `pagina-login` prende il logo come **nodo** (`logoMicrosoft`), non come
+// `tassullo-accesso` prende il logo come **nodo** (`logoMicrosoft`), non come
 // file proprio, e la ragione è doppia: è un marchio di terzi, e i suoi
 // quattro colori sono **fissi per specifica** — messi in un file del
 // registry sarebbero quattro esadecimali dentro un `fill`, cioè la regola 3
@@ -14,7 +14,7 @@
 // Tracciato: i quattro quadrati del logo Microsoft, colori della guida al
 // marchio (#F25022, #7FBA00, #00A4EF, #FFB900).
 /**
- * Il marchio Microsoft, che le scene passano a `pagina-login` con
+ * Il marchio Microsoft, che le scene passano a `tassullo-accesso` con
  * `logoMicrosoft`. È un marchio di terzi a colori fissi, quindi non sta nel
  * registry: l'app lo passa dal proprio codice.
  */

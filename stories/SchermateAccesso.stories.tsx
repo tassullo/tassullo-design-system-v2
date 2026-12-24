@@ -76,12 +76,12 @@ import {
  * ```
  *
  * **Quando sì, quando no.** La schermata d'accesso vera e propria è
- * `tassullo-pagina-login`, in `Pagine/Login`, con le sue tre vie. Queste
+ * `tassullo-accesso`, in `Blocchi/Accesso`, con le sue tre vie. Queste
  * altre non ne sono scene: non ne usano le prop, e si scrivono a parte.
  *
- * **Il guscio si riscrive.** Tutte hanno la forma di `tassullo-pagina-login`
+ * **Il guscio si riscrive.** Tutte hanno la forma di `tassullo-accesso`
  * — schermo centrato, `Card`, marchio, titolo, descrizione, contenuto — ma
- * `PaginaLogin` non accetta figli e non esporta il suo guscio. Una pagina
+ * `Accesso` non accetta figli e non esporta il suo guscio. Una pagina
  * che non sia l'accesso lo ricompone: sono le poche righe di `GuscioAccesso`
  * in questo file.
  *
@@ -118,7 +118,7 @@ type Story = StoryObj<typeof meta>
 
 /**
  * Il guscio: schermo centrato, `Card`, marchio, titolo, descrizione,
- * contenuto. È la stessa forma di `pagina-login.tsx:118-135`, riscritta
+ * contenuto. È la stessa forma di `accesso.tsx`, riscritta
  * perché quel componente non la esporta.
  *
  * `justify-self-center` sul marchio non è decorazione: `CardHeader` è una
@@ -648,7 +648,7 @@ type Errori = Record<string, string>
  * siano obbligatori è una cosa che sa la pagina.
  *
  * Il form è **non controllato**: i valori li legge `FormData` all'invio, come
- * in `pagina-login`. Lo stato tenuto qui è solo il passo, il massimo passo
+ * in `tassullo-accesso`. Lo stato tenuto qui è solo il passo, il massimo passo
  * raggiunto, gli errori e la categoria scelta — quest'ultima perché la scelta
  * a schede cambia l'etichetta del campo sotto.
  */
@@ -663,7 +663,7 @@ function Registrazione({ passoIniziale = 1 }: { passoIniziale?: number }) {
    * Non è incoerenza: il riscontro dei requisiti e quello della coincidenza
    * devono aggiornarsi a ogni battuta, e per farlo serve il valore a ogni
    * render. Tutto il resto lo legge `FormData` all'invio, come in
-   * `pagina-login`, perché su quei campi non c'è niente da mostrare mentre si
+   * `tassullo-accesso`, perché su quei campi non c'è niente da mostrare mentre si
    * scrive.
    */
   const [email, setEmail] = useState('')

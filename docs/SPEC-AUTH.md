@@ -1,5 +1,9 @@
 # `pagina-login` — decisioni prese, e le schermate d'accesso composte
 
+> **Dal 2026-12-24 `pagina-login` è il blocco `tassullo-accesso`**, che si installa
+> (`registry/tassullo/blocks/accesso.tsx`, `docs/DECISIONI.md` §121). Le tre vie restano;
+> il bottone Microsoft è sempre `outline`, anche da solo. Sotto, il testo di allora.
+
 > Deciso con Francesco in sessione il **2026-09-19**, guardando le pagine vere di
 > Studio (`/registrati` e `/login`, pubbliche) e il sorgente di `Registrazione.tsx`.
 > Il piano di dettaglio (numeri di task, ordine, dipendenze) si scrive a parte: questa

@@ -10,7 +10,7 @@
  * zero primitive nuove, zero CSS di pagina.
  *
  * **`stato` sceglie fra tre rese, non tre booleani indipendenti** — stessa
- * ragione di `PaginaLogin` (M4.1): `caricamento` ed `errore` che potrebbero
+ * ragione di `Accesso` (M4.1): `caricamento` ed `errore` che potrebbero
  * essere veri insieme non hanno un senso da rendere. `pronto` (il default)
  * è l'unico stato in cui `dati` conta.
  *

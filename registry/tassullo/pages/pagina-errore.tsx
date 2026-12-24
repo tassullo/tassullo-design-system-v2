@@ -27,7 +27,7 @@
  *     montano dentro il contenuto esistente (lo stesso posto in cui
  *     `tassullo-pagina-lista` monta `ErrorState`), la navigazione resta.
  *   - **errore-server** e **manutenzione**: `schermoIntero=true` di default —
- *     stessa composizione di `tassullo-pagina-login` (marchio in testa,
+ *     stessa composizione di `tassullo-accesso` (marchio in testa,
  *     sfondo pieno, nessun guscio), perché non c'è nulla attorno da mostrare.
  *
  * `schermoIntero` resta una prop esplicita, non dedotta in silenzio: un caso
@@ -158,7 +158,7 @@ export type PaginaErroreProps = {
   /** La via d'uscita: un link alla home, un bottone che ritenta, un `mailto:`. Assente, nessuna CTA — ma v. il commento di testa: usarla è la raccomandazione. */
   azione?: ReactNode
   /**
-   * Fuori dal guscio (marchio in testa, sfondo pieno, come `tassullo-pagina-login`)
+   * Fuori dal guscio (marchio in testa, sfondo pieno, come `tassullo-accesso`)
    * o dentro il contenuto esistente. Il default dipende dalla variante — v.
    * il commento di testa — e si sovrascrive solo per un caso che lo richiede
    * davvero.

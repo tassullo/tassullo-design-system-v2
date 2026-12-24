@@ -469,6 +469,7 @@ primitive che gli servono**.
 | item | per cosa | comando |
 |---|---|---|
 | `tassullo-app-shell` | il guscio: colonna di navigazione, fascia in alto, menu dell'utente. Si monta una volta, attorno a tutta l'app | `npx shadcn@latest add @tassullo/tassullo-app-shell` |
+| `tassullo-accesso` | la schermata d'accesso, con account aziendale e/o email e password. Sta fuori dal guscio | `npx shadcn@latest add @tassullo/tassullo-accesso` |
 | `tassullo-page-header` | percorso e azioni della pagina, nella fascia del guscio | `npx shadcn@latest add @tassullo/tassullo-page-header` |
 | `tassullo-data-table` | la tabella: ricerca, ordinamento, paginazione, stati vuoti | `npx shadcn@latest add @tassullo/tassullo-data-table` |
 
@@ -481,7 +482,7 @@ I file arrivano in `src/components/`: le primitive in `src/components/ui/`, i
 blocchi in `src/components/blocks/`, e si importano con l'alias
 `@/components/…`.
 
-**Le pagine d'esempio.** Per non partire da zero, il registry ha nove pagine
+**Le pagine d'esempio.** Per non partire da zero, il registry ha sette pagine
 d'esempio che mostrano come i blocchi stanno insieme:
 
 | pagina d'esempio | per cosa |
@@ -490,7 +491,6 @@ d'esempio che mostrano come i blocchi stanno insieme:
 | `tassullo-pagina-scheda` | il dettaglio di un record, a schede, con lo storico |
 | `tassullo-pagina-dashboard` | il cruscotto: indicatori, due grafici, attività recenti |
 | `tassullo-pagina-admin` | utenti e ruoli |
-| `tassullo-pagina-login` | l'accesso, con Microsoft e/o credenziali |
 | `tassullo-pagina-errore` | 404, accesso negato, errore del server, manutenzione |
 | `tassullo-pagina-supporto` | l'elenco delle richieste di supporto: le proprie, o tutte per l'amministratore, con l'avviso sul collegamento con GitHub |
 | `tassullo-pagina-supporto-richiesta` | la scheda di una richiesta di supporto; l'amministratore risponde, chiude e riapre da qui |

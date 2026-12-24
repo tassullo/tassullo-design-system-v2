@@ -140,7 +140,7 @@ export const ErroreServer: Story = {
 
 /**
  * **Manutenzione** — `schermoIntero` di default, stessa composizione di
- * `tassullo-pagina-login`: capita prima che l'app abbia potuto autenticare
+ * `tassullo-accesso`: capita prima che l'app abbia potuto autenticare
  * nessuno.
  */
 export const Manutenzione: Story = {

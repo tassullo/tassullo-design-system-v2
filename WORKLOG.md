@@ -16201,3 +16201,24 @@ Difetto segnalato dalla sessione di Anagrafe; Francesco ha dato il via. Ragionam
 - `tassullo-controllo` che non riprova se l'indice del registry non si legge (voce precedente).
 
 **Pubblicata.** PR `tassullo/tassullo-design-system-v2#292` unita con la CI verde; etichetta `v2.0.55` su `34a55ee`. Verificata da fuori: indice 200, `tassullo-page-header` identico a quello del repo, `shadcn view` risolve e contiene la correzione. Le app sono ancora sulla `v2.0.54`.
+
+## 2026-12-24 — #291: `tassullo-accesso`, la schermata d'accesso come blocco
+
+Proposta arrivata dalle app. Francesco ha scelto su due confronti resi: bottone Microsoft chiaro (A) e campi dentro il blocco (A, contro il consiglio della sessione, che era di farli passare dall'app). Ragionamento in `docs/DECISIONI.md` §121.
+
+- `blocks/accesso.tsx`, item `tassullo-accesso`; `lib/errori-accesso.ts`, item `errori-accesso`.
+- Tolta `tassullo-pagina-login`, con la voce del registry; le scene sono passate a `Blocchi/Accesso`.
+- Quattro prove: modulo, dopo un errore, schermo stretto in touch, errori di Microsoft.
+
+**Test.** `check:statici`, tipi, lint, build e `build-storybook` verdi. `test:a11y`: 773 scene; tre passate verdi al primo giro, la quarta (chiaro, popup chiuso) al secondo. `test:webkit`: 58 su 59 al primo giro, 59 su 59 al secondo.
+
+**Due prove cadute al primo giro, tutte e due di `pdf-preview`**, file non toccato: `Pagina Iniziale` in Chromium e `Zoom in una griglia, prova` in WebKit («expected 0 to be greater than 0»: la pagina non era ancora disegnata). Axe, WebKit, build e statici giravano insieme; una alla volta passano. Coerente con quanto già annotato (il lettore del PDF parte tardi a macchina carica), ma la causa non è stata isolata.
+
+**Foto.** Nei due motori, a 320, 375 e 1000px: nessuno sbordo.
+
+**Nota per le app.** Si installa `tassullo-accesso` e si tolgono la schermata propria e la funzione che traduceva gli errori. Il ritorno da Microsoft si cattura ancora in `main.tsx`: resta all'app.
+
+#### Aperti
+
+- Versione nuova, poi l'adozione in Anagrafe, Studio e Officina.
+- Proposte ancora aperte: #157 (lotto 4) e #70 (rinviata).

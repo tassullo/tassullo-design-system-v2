@@ -1,0 +1,15 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "errori-accesso",
+  "title": "Errori d'accesso Microsoft",
+  "description": "messaggioErroreMicrosoft(errore): da un errore di MSAL, o dal testo «codice: descrizione» dell'indirizzo di ritorno, a una frase in italiano — accesso annullato, già in corso, da rifare, rete assente, configurazione sbagliata. Non importa MSAL.",
+  "files": [
+    {
+      "path": "registry/tassullo/lib/errori-accesso.ts",
+      "content": "/**\n * `errori-accesso` — l'errore di Microsoft (MSAL) in una frase italiana.\n *\n * Era copiata in Studio, Officina e Anagrafe (proposta #291). Non importa\n * MSAL: legge nome, codice e messaggio dell'errore, qualunque ne sia la\n * versione. L'ordine delle prove conta: un errore di rete durante il login può\n * citare `redirect_uri` nell'indirizzo, quindi la rete viene prima della\n * configurazione. Ragionamento in `docs/DECISIONI.md` §121.\n */\n\nfunction testoDi(errore: unknown): string {\n  if (typeof errore === \"string\") return errore\n  if (typeof errore !== \"object\" || errore === null) return \"\"\n  const { name, errorCode, message, errorMessage } = errore as Record<string, unknown>\n  return [name, errorCode, message, errorMessage].filter((p) => typeof p === \"string\").join(\" \")\n}\n\n/**\n * Da un errore di MSAL, o dal testo «codice: descrizione» letto nell'indirizzo\n * di ritorno, al messaggio per chi sta entrando. Ciò che non riconosce diventa\n * una frase generica: il codice del provider non si mostra mai.\n */\nexport function messaggioErroreMicrosoft(errore: unknown): string {\n  const testo = testoDi(errore).toLowerCase()\n  if (/user_cancel|access_denied/.test(testo)) {\n    return \"Hai annullato l’accesso con Microsoft. Riprova quando vuoi.\"\n  }\n  if (/interaction_in_progress/.test(testo)) {\n    return \"C’è già un accesso con Microsoft in corso. Aspetta un momento o ricarica la pagina.\"\n  }\n  if (/interaction_required|login_required|consent_required/.test(testo)) {\n    return \"Microsoft chiede di accedere di nuovo. Riprova.\"\n  }\n  if (/network|timeout|timed_out|endpoints_resolution|failed to fetch/.test(testo)) {\n    return \"Non riesco a contattare Microsoft. Controlla la connessione e riprova.\"\n  }\n  if (/invalid_client|unauthorized_client|redirect_uri|invalid_request|aadsts/.test(testo)) {\n    return \"L’accesso con Microsoft non è configurato bene. Scrivi all’amministratore.\"\n  }\n  return \"L’accesso con Microsoft non è andato a buon fine. Riprova; se succede ancora, scrivi all’amministratore.\"\n}\n",
+      "type": "registry:lib"
+    }
+  ],
+  "docs": "  import { messaggioErroreMicrosoft } from '@/lib/errori-accesso'\n\n  try {\n    await instance.loginRedirect(loginRequest)\n  } catch (e) {\n    console.warn('[accesso]', e)\n    setErrore(messaggioErroreMicrosoft(e))\n  }\n\nAccetta un errore di MSAL o un testo «codice: descrizione». Il codice del\nprovider non arriva mai a chi legge: per la diagnosi si scrive in console.",
+  "type": "registry:lib"
+}
