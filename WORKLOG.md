@@ -16173,6 +16173,8 @@ Difetto trovato dalla sessione di Anagrafe durante l'adozione della `v2.0.53`; F
 
 #### Aperti
 
-- Dopo questa, `v2.0.54`; poi Anagrafe può adottare #250, rimasta ferma per questo difetto.
+- Con la `v2.0.54` Anagrafe può adottare #250, rimasta ferma per questo difetto.
 - `tassullo-controllo`: se l'indice del registry non si legge (un 503 di GitHub, successo nella CI di Officina) non riprova, e stampa 70 violazioni finte sotto l'errore vero. La CI rilanciata è passata.
 - `page-header`: secondo Anagrafe, con tre livelli e quattro azioni fra 780 e 820px il nome della pagina si taglia o sparisce. Da riprodurre.
+
+**Pubblicata.** PR `tassullo/tassullo-design-system-v2#289` unita con la CI verde; etichetta `v2.0.54` su `a8e821b`. Verificata da fuori: indice 200, `tassullo-campo-numero` identico a quello del repo, `shadcn view` risolve e contiene la correzione.
