@@ -4653,3 +4653,11 @@ Ogni causa è stata cercata nel codice prima di correggere; le cinque prove nuov
 **Dove.** Il mese nel chip del blocco; l'agenda nel motore adottato da ReUI, cambiando le sole stringhe di classi.
 
 **Cambio di serie.** Vale anche in densità normale: un chip sotto i 128px di contenuto mostra il solo titolo, e un'agenda sotto i 512px va su due righe.
+
+## 114. `tassullo-app-shell`: «Esci» a un clic, per i dispositivi condivisi (#141, Francesco, 2026-12-24)
+
+**Perché.** Su un tablet di reparto usato a turno, uscire costava due passaggi (menu utente, «Esci»): la sessione resta aperta e il collega dopo lavora a nome di un altro.
+
+**La forma.** Fra un'icona accanto al nome (A) e una riga «Esci» sopra il nome (B), scelta la B: la parola si legge, il bersaglio è largo quanto la colonna e non sta attaccato al bottone del menu, dove coi guanti si sbaglia. A colonna chiusa è un'icona sopra le iniziali, col nome al passaggio del mouse; sul telefono sta nel pannello laterale, che si chiude col clic.
+
+**L'API.** Una prop facoltativa, `onEsci: () => void`. Non un `render` per un collegamento: uscire è un'azione, e un'app che esce con un indirizzo ci naviga dentro la funzione. Nessuna conferma: la chiede l'app, se la vuole. Chi la passa toglie «Esci» da `azioniUtente`. Senza, il guscio resta com'era.

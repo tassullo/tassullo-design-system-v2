@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { expect, userEvent, waitFor, within } from 'storybook/test'
+import { expect, fn, screen, userEvent, waitFor, within } from 'storybook/test'
 import {
   AwardIcon,
   BracesIcon,
@@ -97,6 +97,8 @@ import {
  *   forma per una colonna con molte voci.
  * - `utente` (`nome`, `cognome`, `email`, `ruolo`, `iniziali`) e
  *   `azioniUtente`, le voci del suo menu: `DropdownMenuItem` e separatori.
+ * - `onEsci`: «Esci» a un clic in fondo alla colonna, sopra l'utente. È per i
+ *   dispositivi condivisi; su uno personale «Esci» sta fra le `azioniUtente`.
  * - `contesto`, uno spazio sotto il marchio per l'entità su cui si lavora in
  *   tutte le pagine — il `SelettoreContesto` di `tassullo-barra-contesto`,
  *   nelle scene «Con contesto». Serve solo alle app che hanno un'entità
@@ -480,6 +482,24 @@ export const ConFoto: Story = {
 }
 
 /**
+ * Un dispositivo condiviso, come il tablet di un reparto: con `onEsci`,
+ * «Esci» sta a un clic in fondo alla colonna, e non più nel menu dell'utente.
+ */
+export const DispositivoCondiviso: Story = {
+  name: 'Dispositivo condiviso',
+  args: {
+    ...Predefinito.args,
+    azioniUtente: (
+      <DropdownMenuItem>
+        <UserIcon />
+        Profilo
+      </DropdownMenuItem>
+    ),
+    onEsci: () => {},
+  },
+}
+
+/**
  * Alla larghezza del telefono la colonna non c'è, e il grilletto in fascia
  * apre il pannello laterale. In questa pagina la scena sta in un riquadro
  * largo 375px, come lo schermo di un telefono.
@@ -593,6 +613,59 @@ export const TelefonoNavigazione: Story = {
     // (`pointer-events: none`), quindi il clic si dà da programma.
     within(pannello() as HTMLElement).getByText('Admin').click()
     expect(pannello()).toBeInTheDocument()
+  },
+}
+
+// «Esci» a colonna aperta e chiusa: un clic solo, nessun menu, il bersaglio
+// largo quanto la colonna e alto 48px in touch. A colonna chiusa resta il nome.
+export const DispositivoCondivisoProva: Story = {
+  name: 'Dispositivo condiviso, prova',
+  tags: ['!dev', '!autodocs'],
+  args: { ...DispositivoCondiviso.args, onEsci: fn() },
+  play: async ({ canvasElement, args }) => {
+    const c = within(canvasElement)
+    const radice = document.documentElement
+    const prima = radice.getAttribute('data-density')
+    radice.setAttribute('data-density', 'touch')
+    try {
+      const esci = await c.findByRole('button', { name: 'Esci' })
+      await waitFor(() => {
+        expect(esci.offsetHeight).toBe(48)
+        expect(esci.offsetWidth).toBeGreaterThan(300)
+      })
+      await userEvent.click(esci)
+      expect(args.onEsci).toHaveBeenCalledTimes(1)
+      expect(screen.queryByRole('menu')).toBeNull()
+
+      const grilletto = c.getByRole('button', { name: 'Apri o chiudi la barra di navigazione' })
+      await userEvent.click(grilletto)
+      await waitFor(() => expect(esci.offsetWidth).toBe(48))
+      await userEvent.click(c.getByRole('button', { name: 'Esci' }))
+      expect(args.onEsci).toHaveBeenCalledTimes(2)
+      await userEvent.click(grilletto)
+      await waitFor(() => expect(esci.offsetWidth).toBeGreaterThan(300))
+    } finally {
+      if (prima === null) radice.removeAttribute('data-density')
+      else radice.setAttribute('data-density', prima)
+    }
+  },
+}
+
+// Sul telefono «Esci» sta nel pannello laterale, che si chiude col clic.
+export const DispositivoCondivisoTelefonoProva: Story = {
+  name: 'Dispositivo condiviso, telefono, prova',
+  tags: ['!dev', '!autodocs'],
+  beforeEach: conSogliaMobile,
+  args: { ...DispositivoCondiviso.args, onEsci: fn() },
+  play: async ({ canvasElement, args }) => {
+    const pannello = () => document.querySelector<HTMLElement>('[data-slot="sidebar"][data-mobile="true"]')
+    await userEvent.click(
+      await within(canvasElement).findByRole('button', { name: 'Apri o chiudi la barra di navigazione' }),
+    )
+    await waitFor(() => expect(pannello()).toBeInTheDocument())
+    await userEvent.click(within(pannello()!).getByRole('button', { name: 'Esci' }))
+    expect(args.onEsci).toHaveBeenCalledTimes(1)
+    await waitFor(() => expect(pannello()).not.toBeInTheDocument())
   },
 }
 
