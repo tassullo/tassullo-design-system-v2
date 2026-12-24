@@ -492,9 +492,8 @@ d'esempio che mostrano come i blocchi stanno insieme:
 | `tassullo-pagina-admin` | utenti e ruoli |
 | `tassullo-pagina-login` | l'accesso, con Microsoft e/o credenziali |
 | `tassullo-pagina-errore` | 404, accesso negato, errore del server, manutenzione |
-| `tassullo-pagina-supporto` | l'elenco delle richieste di supporto di chi usa l'app |
-| `tassullo-pagina-supporto-richiesta` | la scheda di una richiesta di supporto, coi dettagli tecnici per l'amministratore |
-| `tassullo-pagina-supporto-admin` | la vista dell'amministratore sul supporto: collegamento con GitHub e tutte le richieste |
+| `tassullo-pagina-supporto` | l'elenco delle richieste di supporto: le proprie, o tutte per l'amministratore, con l'avviso sul collegamento con GitHub |
+| `tassullo-pagina-supporto-richiesta` | la scheda di una richiesta di supporto; l'amministratore risponde, chiude e riapre da qui |
 
 Si guardano nella style guide, sezione *Pagine*, e se ne legge il codice
 intero con `npx shadcn@latest view @tassullo/tassullo-pagina-lista`, o

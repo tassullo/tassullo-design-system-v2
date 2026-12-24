@@ -4695,3 +4695,13 @@ Ogni causa è stata cercata nel codice prima di correggere; le cinque prove nuov
 **La chiusura si aggiunge, non sostituisce.** `STATO_RICHIESTA` e il valore `chiusa` restano: sono il contratto dei server. `chiusura` (`risolta`, `non_si_fara`) è un campo facoltativo in più, coi nomi già usati da Anagrafe, e `STATO_VISIBILE[statoVisibile(richiesta)]` dà nome e tono. Senza il campo si legge «Chiusa», come prima.
 
 **`autore` è facoltativo** nel messaggio e in `Risposta`: a chi ha scritto la richiesta non si dice chi ha risposto. Un'app che leggeva `Risposta.autore` come testo certo deve prevedere che manchi.
+
+## 118. Supporto: una pagina sola, e l'amministratore risponde dalla scheda (#262, 2026-12-24)
+
+**L'elenco è uno, `amministratore` cambia le colonne.** Chi usa l'app vede le sue richieste; chi gestisce le vede tutte, con Utente, Issue e Invio a GitHub al posto delle risposte. La card del collegamento diventa un avviso di una riga, sempre in vista: neutro se è attivo, con la scadenza del token, giallo se manca o sta per scadere, rosso se è scaduto. Repository e ultima sincronizzazione, che stavano nella card, non si mostrano più.
+
+**`tassullo-pagina-supporto-admin` è tolta dal registry**, come chiede la proposta. È una pagina d'esempio: si legge e non si installa, quindi nessuna app ne importa il file.
+
+**La scheda fa le azioni.** `onRispondi`, `onModificaRisposta` e `onCambiaStato` valgono solo con `amministratore`. Finché la richiesta è «Ricevuta» non c'è una issue su cui scrivere: il campo è spento e lo dice, e le azioni di stato non ci sono. Le note interne si leggono e basta. Chi ha risposto lo vede solo l'amministratore: la pagina toglie l'autore anche se il server lo manda.
+
+**«Chiusa» nel filtro solo se serve**: compare quando di qualche richiesta non si sa com'è finita, altrimenti accanto a «Risolta» e «Non si farà» confonderebbe.
