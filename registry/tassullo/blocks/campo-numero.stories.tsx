@@ -940,6 +940,57 @@ export const ConErroreProva: Story = {
 }
 
 /**
+ * Entrando con `Tab` il numero resta selezionato, anche quando a riposo è
+ * scritto in un altro modo: la prima cifra lo sostituisce, non si aggiunge.
+ */
+export const EntrareConTab: Story = {
+  name: 'Entrare con Tab',
+  args: { etichetta: 'Massa volumica', valore: null, onValore: () => {} },
+  render: () => (
+    <FieldGroup className="max-w-xs">
+      <Esempio etichetta="Massa volumica" unita="kg/m³" puntoMigliaia iniziale={1700} min={0} />
+      <Esempio etichetta="Resa" unita="kg/m²" decimaliMinimi={2} iniziale={1.5} min={0} />
+      <Esempio etichetta="Prezzo" importo iniziale={2500} min={0} />
+      <Esempio etichetta="Lunghezza" unita="m" iniziale={12.5} min={0} />
+    </FieldGroup>
+  ),
+}
+
+// Il `Tab` di user-event seleziona dopo il fuoco, il browser prima: qui si
+// rifà l'ordine del browser, cioè il testo già selezionato quando il fuoco
+// arriva. Un fuoco senza selezione, come da un clic, non deve selezionare.
+// Niente etichetta `webkit`: lì il fuoco dato da codice mette la selezione dopo
+// l'evento, a differenza di un `Tab` vero, che è stato misurato a parte.
+export const EntrareConTabProva: Story = {
+  ...EntrareConTab,
+  name: 'Entrare con Tab, prova',
+  tags: ['!dev', '!autodocs'],
+  play: async ({ canvasElement }) => {
+    const tela = within(canvasElement)
+    for (const [nome, nudo] of [
+      ['Massa volumica', '1700'],
+      ['Resa', '1,5'],
+      ['Prezzo', '2500'],
+      ['Lunghezza', '12,5'],
+    ] as const) {
+      const campo = tela.getByLabelText<HTMLInputElement>(nome)
+      campo.setSelectionRange(0, campo.value.length)
+      campo.focus()
+      await waitFor(() => expect(campo).toHaveValue(nudo))
+      expect([campo.selectionStart, campo.selectionEnd]).toEqual([0, nudo.length])
+      campo.blur()
+    }
+
+    const massa = tela.getByLabelText<HTMLInputElement>('Massa volumica')
+    await waitFor(() => expect(massa).toHaveValue('1.700'))
+    massa.setSelectionRange(2, 2)
+    massa.focus()
+    await waitFor(() => expect(massa).toHaveValue('1700'))
+    expect(massa.selectionStart).toBe(massa.selectionEnd)
+  },
+}
+
+/**
  * Il tastierino che il campo chiede al telefono. Di serie `decimal`; con un
  * `min` negativo `text`, perché il tastierino decimale dell'iPhone non ha il
  * segno meno; un `inputMode` passato dall'app vince sempre.

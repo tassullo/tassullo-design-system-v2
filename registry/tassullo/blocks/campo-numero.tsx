@@ -67,10 +67,15 @@
  *   segue il DOM, e un controllo disegnato a sinistra del numero ma
  *   raggiunto dopo confonderebbe chi va da tastiera. L'unità prima del numero,
  *   se c'è, resta fra il controllo e il numero.
+ * - Entrando con `Tab` il numero resta selezionato (difetto trovato da Anagrafe
+ *   il 2026-12-24, `docs/DECISIONI.md` §119): Chromium seleziona il testo prima
+ *   dell'evento di fuoco, e la riscrittura da `1.700` a `1700` toglieva la
+ *   selezione. La cifra scritta si aggiungeva in fondo: `17002`.
  */
 import {
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
   type ComponentProps,
@@ -372,9 +377,22 @@ export function CampoNumero({
       }
   }
 
+  // Entrando con `Tab` il browser seleziona tutto il testo, poi il campo lo
+  // riscrive senza punti e zeri e la selezione si perde: la si rimette, o la
+  // prima cifra scritta si aggiungerebbe al numero invece di sostituirlo.
+  const daSelezionare = useRef<HTMLInputElement | null>(null)
+  useLayoutEffect(() => {
+    daSelezionare.current?.select()
+    daSelezionare.current = null
+  }, [aFuoco])
+
   function alFuoco(evento: FocusEvent<HTMLInputElement>) {
-    setAFuoco(true)
     onFocus?.(evento)
+    // Dopo `onFocus`: anche l'app può aver selezionato il testo.
+    const campo = evento.currentTarget
+    const tutto = campo.value !== "" && campo.selectionStart === 0 && campo.selectionEnd === campo.value.length
+    daSelezionare.current = tutto ? campo : null
+    setAFuoco(true)
   }
 
   function alUscita(evento: FocusEvent<HTMLInputElement>) {
