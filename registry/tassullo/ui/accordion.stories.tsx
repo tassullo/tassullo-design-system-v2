@@ -1,4 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
+import { cn } from 'cn'
+import { expect } from 'storybook/test'
 
 import {
   Accordion,
@@ -6,6 +8,8 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from '@/registry/tassullo/ui/accordion'
+import { buttonVariants } from '@/registry/tassullo/ui/button'
+import { Item, ItemContent, ItemDescription, ItemTitle } from '@/registry/tassullo/ui/item'
 
 /**
  * Sezioni che si aprono e si chiudono una per una: tiene in pagina un testo
@@ -29,6 +33,9 @@ import {
  * `w-full` dentro un contenitore che ce l'ha. In un contenitore che si stringe
  * sul contenuto, aprire una sezione allarga il gruppo e fa slittare la pagina:
  * `w-full` su un contenitore a larghezza indefinita non basta.
+ *
+ * Dentro una sezione un collegamento nel testo è sottolineato da sé. Un `Item`
+ * che è tutto un collegamento, o un collegamento con `buttonVariants`, no.
  *
  * **Tastiera.** Ogni intestazione è un bottone: `Tab` le attraversa tutte,
  * `Invio` e `Spazio` aprono e chiudono. Le frecce non spostano il fuoco fra le
@@ -123,4 +130,39 @@ export const Disattivata: Story = {
       </AccordionItem>
     </Accordion>
   ),
+}
+
+/**
+ * Collegamenti dentro una sezione: quello nel testo è sottolineato, il riquadro
+ * e il bottone che portano a un'altra pagina no.
+ */
+export const ConCollegamenti: Story = {
+  render: () => (
+    <Accordion defaultValue={['Documenti']} className="w-96">
+      <AccordionItem value="Documenti">
+        <AccordionTrigger>Documenti</AccordionTrigger>
+        <AccordionContent className="flex flex-col items-start gap-3">
+          <p>
+            Le regole di posa sono nella <a href="#scheda">scheda tecnica</a>.
+          </p>
+          <Item variant="outline" render={<a href="#certificato" />}>
+            <ItemContent>
+              <ItemTitle>Certificato di prova</ItemTitle>
+              <ItemDescription>Aggiornato a marzo 2026</ItemDescription>
+            </ItemContent>
+          </Item>
+          <a href="#elenco" className={cn(buttonVariants({ variant: 'outline' }))}>
+            Tutti i documenti
+          </a>
+        </AccordionContent>
+      </AccordionItem>
+    </Accordion>
+  ),
+  play: async ({ canvasElement }) => {
+    const linea = (href: string) =>
+      getComputedStyle(canvasElement.querySelector(`a[href="${href}"]`)!).textDecorationLine
+    await expect(linea('#scheda')).toBe('underline')
+    await expect(linea('#certificato')).toBe('none')
+    await expect(linea('#elenco')).toBe('none')
+  },
 }

@@ -1568,7 +1568,7 @@ function VisibilitaColonne<TDato extends RowData>({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        render={<Button variant="outline" size="sm" className="ml-auto" />}
+        render={<Button variant="outline" className="ml-auto" />}
       >
         <SlidersHorizontalIcon aria-hidden />
         Colonne
@@ -1780,7 +1780,7 @@ function PaginazioneTabella<TDato extends RowData>({
     : ""
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+    <div className="@container flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
       <p
         className="text-sm text-muted-foreground"
         role="status"
@@ -1799,11 +1799,16 @@ function PaginazioneTabella<TDato extends RowData>({
       </p>
 
       {infinito ? null : (
-        <div className="flex items-center gap-x-4">
+        // Due gruppi che vanno a capo: dove la tabella è stretta la scelta
+        // delle righe prende una riga sua, e la pagina e le frecce restano
+        // insieme e dentro il margine. Le soglie guardano la larghezza della
+        // tabella, non della finestra: una tabella stretta c'è anche in una
+        // card sulla scrivania.
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
           <div className="flex items-center gap-2">
             <label
               htmlFor="righe-per-pagina"
-              className="hidden text-sm font-medium sm:block"
+              className="hidden text-sm font-medium @lg:block"
             >
               Righe
             </label>
@@ -1814,7 +1819,6 @@ function PaginazioneTabella<TDato extends RowData>({
             >
               <SelectTrigger
                 id="righe-per-pagina"
-                size="sm"
                 aria-label="Righe per pagina"
                 className="w-18"
               >
@@ -1832,49 +1836,51 @@ function PaginazioneTabella<TDato extends RowData>({
             </Select>
           </div>
 
-          <p className="text-sm font-medium whitespace-nowrap tabular-nums">
-            Pagina {pagina} di {pagine}
-          </p>
+          <div className="flex items-center gap-x-4">
+            <p className="text-sm font-medium whitespace-nowrap tabular-nums">
+              Pagina {pagina} di {pagine}
+            </p>
 
-          <div className="flex items-center gap-1">
-            <Button
-              variant="outline"
-              size="icon"
-              className="hidden sm:inline-flex"
-              onClick={() => tabella.setPageIndex(0)}
-              disabled={!tabella.getCanPreviousPage()}
-              aria-label="Prima pagina"
-            >
-              <ChevronsLeftIcon aria-hidden />
-            </Button>
-            <Button
-              variant="outline"
-              size="icon"
-              onClick={() => tabella.previousPage()}
-              disabled={!tabella.getCanPreviousPage()}
-              aria-label="Pagina precedente"
-            >
-              <ChevronLeftIcon aria-hidden />
-            </Button>
-            <Button
-              variant="outline"
-              size="icon"
-              onClick={() => tabella.nextPage()}
-              disabled={!tabella.getCanNextPage()}
-              aria-label="Pagina successiva"
-            >
-              <ChevronRightIcon aria-hidden />
-            </Button>
-            <Button
-              variant="outline"
-              size="icon"
-              className="hidden sm:inline-flex"
-              onClick={() => tabella.setPageIndex(pagine - 1)}
-              disabled={!tabella.getCanNextPage()}
-              aria-label="Ultima pagina"
-            >
-              <ChevronsRightIcon aria-hidden />
-            </Button>
+            <div className="flex items-center gap-1">
+              <Button
+                variant="outline"
+                size="icon"
+                className="hidden @lg:inline-flex"
+                onClick={() => tabella.setPageIndex(0)}
+                disabled={!tabella.getCanPreviousPage()}
+                aria-label="Prima pagina"
+              >
+                <ChevronsLeftIcon aria-hidden />
+              </Button>
+              <Button
+                variant="outline"
+                size="icon"
+                onClick={() => tabella.previousPage()}
+                disabled={!tabella.getCanPreviousPage()}
+                aria-label="Pagina precedente"
+              >
+                <ChevronLeftIcon aria-hidden />
+              </Button>
+              <Button
+                variant="outline"
+                size="icon"
+                onClick={() => tabella.nextPage()}
+                disabled={!tabella.getCanNextPage()}
+                aria-label="Pagina successiva"
+              >
+                <ChevronRightIcon aria-hidden />
+              </Button>
+              <Button
+                variant="outline"
+                size="icon"
+                className="hidden @lg:inline-flex"
+                onClick={() => tabella.setPageIndex(pagine - 1)}
+                disabled={!tabella.getCanNextPage()}
+                aria-label="Ultima pagina"
+              >
+                <ChevronsRightIcon aria-hidden />
+              </Button>
+            </div>
           </div>
         </div>
       )}
@@ -2589,7 +2595,7 @@ export function TabellaVuota({
             Nessuna riga corrisponde alla ricerca.
           </EmptyDescription>
         </EmptyHeader>
-        <Button variant="outline" size="sm" onClick={onPulisci}>
+        <Button variant="outline" onClick={onPulisci}>
           Togli i filtri
         </Button>
       </Empty>
@@ -2770,7 +2776,7 @@ function ElencoSchede<TDato extends RowData>({
   caricamento,
   fermo,
   infinito,
-  totaleFiltrate,
+  totaleMostrabili,
   contenitoreRef,
   sentinellaRef,
 }: {
@@ -2784,7 +2790,8 @@ function ElencoSchede<TDato extends RowData>({
   caricamento: boolean
   fermo: boolean
   infinito: boolean
-  totaleFiltrate: number
+  /** Le righe che lo scorrimento può mostrare in tutto, sottorighe aperte comprese. */
+  totaleMostrabili: number
   contenitoreRef: React.RefObject<HTMLDivElement | null>
   sentinellaRef: React.RefObject<HTMLDivElement | null>
 }) {
@@ -2834,7 +2841,7 @@ function ElencoSchede<TDato extends RowData>({
               })}
             </ul>
             {/* La sentinella di `perPagina="infinito"`, come nel corpo della tabella. */}
-            {infinito && righe.length < totaleFiltrate ? (
+            {infinito && righe.length < totaleMostrabili ? (
               <div ref={sentinellaRef} aria-hidden className="h-px" />
             ) : null}
           </>
@@ -3297,7 +3304,7 @@ export function DataTableBody<TDato extends RowData>({
   fermo,
   pannelloRiga,
   infinito,
-  totaleFiltrate,
+  totaleMostrabili,
   sentinellaRef,
   trascinabile = false,
   menuRiga,
@@ -3306,7 +3313,8 @@ export function DataTableBody<TDato extends RowData>({
   fermo: boolean
   pannelloRiga?: (riga: TDato) => React.ReactNode
   infinito: boolean
-  totaleFiltrate: number
+  /** Le righe che lo scorrimento può mostrare in tutto, sottorighe aperte comprese. */
+  totaleMostrabili: number
   sentinellaRef: React.RefObject<HTMLTableRowElement | null>
   /** Righe trascinabili: vuole un `<DataTableRiordinoRighe>` sopra. */
   trascinabile?: boolean
@@ -3373,11 +3381,11 @@ export function DataTableBody<TDato extends RowData>({
             l'`IntersectionObserver` guarda per sapere quando caricare il
             passo successivo. Sta **dopo** l'ultima riga vera, così entra
             in vista solo quando ci si è avvicinati davvero al fondo — non
-            a ogni fotogramma. `righe.length < totaleFiltrate`: quando è
+            a ogni fotogramma. `righe.length < totaleMostrabili`: quando è
             già tutto caricato non c'è più niente da aspettare, e la
             sentinella sparisce.
           */}
-          {infinito && righe.length < totaleFiltrate ? (
+          {infinito && righe.length < totaleMostrabili ? (
             <TableRow
               ref={sentinellaRef}
               aria-hidden
@@ -5359,8 +5367,8 @@ export function DataTable<TDato extends RowData>({
   }, [virtualizzata])
 
   /**
-   * Il totale delle righe filtrate e ordinate — non solo quelle già
-   * caricate. Sta in una `ref` e non in una dipendenza dell'effetto qui
+   * Il totale delle righe da mostrare — non solo quelle già caricate. Sta
+   * in una `ref` e non in una dipendenza dell'effetto qui
    * sotto: cambia a ogni render (filtro, ordinamento) e l'effetto non deve
    * ripartire per questo, solo l'osservatore deve vedere il valore fresco
    * quando la sentinella entra in vista. Si aggiorna in un effetto **senza
@@ -5370,14 +5378,20 @@ export function DataTable<TDato extends RowData>({
    */
   const totaleRef = React.useRef(0)
   const righeFiltrate = tabella.getFilteredRowModel().rows
-  const totaleFiltrate = righeFiltrate.length
+  /**
+   * Quante righe lo scorrimento infinito può mostrare in tutto. Si contano
+   * dopo l'apertura dell'albero, come le righe rese: `getFilteredRowModel()`
+   * conta solo quelle di primo livello, e con le sottorighe aperte il
+   * caricamento si fermava a quel numero, prima della fine dell'elenco.
+   */
+  const totaleMostrabili = tabella.getPrePaginatedRowModel().rows.length
   React.useEffect(() => {
-    totaleRef.current = totaleFiltrate
+    totaleRef.current = totaleMostrabili
   })
 
   /**
    * I dati che il piede somma (`piede`, v. la prop). Sono **le stesse righe
-   * che `totaleFiltrate` conta** — non un secondo calcolo che potrebbe
+   * che la fascia di paginazione conta** — non un secondo calcolo che potrebbe
    * divergerne: il numero in fondo alla tabella e il numero nella fascia di
    * paginazione devono dire la stessa cosa, o uno dei due mente.
    *
@@ -5556,7 +5570,7 @@ export function DataTable<TDato extends RowData>({
       // Il riquadro non è ancora lungo abbastanza, ma lo diventerà: righe
       // ancora da caricare. Se invece non cambierà più (i dati sono meno di
       // prima), si va fin dove si può.
-      if (manca && infinito && caricate < totaleFiltrate) return
+      if (manca && infinito && caricate < totaleMostrabili) return
       da.scorrimento = undefined
       riquadro.scrollTop = scorrimento.alto
       riquadro.scrollLeft = scorrimento.sinistra
@@ -5886,7 +5900,7 @@ export function DataTable<TDato extends RowData>({
           caricamento={caricamento}
           fermo={fermo}
           infinito={infinito}
-          totaleFiltrate={totaleFiltrate}
+          totaleMostrabili={totaleMostrabili}
           contenitoreRef={contenitoreRef}
           sentinellaRef={sentinellaSchedeRef}
         />
@@ -6101,7 +6115,7 @@ export function DataTable<TDato extends RowData>({
               fermo={fermo}
               pannelloRiga={pannelloRiga}
               infinito={infinito}
-              totaleFiltrate={totaleFiltrate}
+              totaleMostrabili={totaleMostrabili}
               sentinellaRef={sentinellaRef}
               trascinabile={trascinamento}
               menuRiga={menuRiga}

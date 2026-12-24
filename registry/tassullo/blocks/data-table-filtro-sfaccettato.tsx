@@ -430,7 +430,7 @@ export function FiltroSfaccettato<TDato extends RowData>({
   return (
     <Popover open={aperto} onOpenChange={setAperto}>
       <PopoverTrigger
-        render={<Button type="button" variant="outline" size="sm" className={BORDO_FILTRO} />}
+        render={<Button type="button" variant="outline" className={BORDO_FILTRO} />}
       >
         {selezionate.size > 0 ? (
           // Sostituisce il «+»: un clic cancella il filtro senza aprire la

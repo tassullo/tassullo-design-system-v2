@@ -457,3 +457,71 @@ export const DaUnDialogoProva: Story = {
   tags: ['!dev', '!autodocs'],
   play: provaDaUnDialogo,
 }
+
+// Scena di misura: con due etichette lunghe, e in densità touch, i bottoni
+// restano nel margine della finestra; con etichette ancora più lunghe vanno a
+// capo. Prima «Chiudi senza salvare» arrivava al bordo.
+export const EtichetteLungheProva: Story = {
+  name: 'Etichette lunghe, prova',
+  tags: ['!dev', '!autodocs'],
+  args: {
+    titolo: 'Chiudere senza salvare?',
+    descrizione: 'Le modifiche che hai fatto andranno perse.',
+    conferma: 'Chiudi senza salvare',
+    onConferma: () => {},
+  },
+  render: (args) => (
+    <div className="flex gap-2">
+      <ConfirmDialog
+        {...args}
+        tono="distruttivo"
+        annulla="Continua a modificare"
+        conferma="Chiudi senza salvare"
+      >
+        <Button>Lunghe</Button>
+      </ConfirmDialog>
+      <ConfirmDialog
+        {...args}
+        annulla="Torna alla scheda del prodotto"
+        conferma="Chiudi e perdi tutte le modifiche"
+      >
+        <Button>Lunghissime</Button>
+      </ConfirmDialog>
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const radice = document.documentElement
+    const densita = radice.dataset.density
+    try {
+      for (const d of ['normale', 'touch']) {
+        radice.dataset.density = d
+        for (const nome of ['Lunghe', 'Lunghissime']) {
+          await userEvent.click(within(canvasElement).getByRole('button', { name: nome }))
+          const finestra = await within(document.body).findByRole('alertdialog')
+          for (const a of finestra.getAnimations()) a.finish()
+          const f = finestra.getBoundingClientRect()
+          const margine = parseFloat(getComputedStyle(finestra).paddingLeft)
+          const bottoni = within(finestra).getAllByRole('button')
+          await expect(bottoni.length).toBe(2)
+          for (const b of bottoni) {
+            const r = b.getBoundingClientRect()
+            await expect(r.left).toBeGreaterThanOrEqual(f.left + margine - 0.5)
+            await expect(r.right).toBeLessThanOrEqual(f.right - margine + 0.5)
+          }
+          if (nome === 'Lunghe') {
+            await expect(bottoni[0].getBoundingClientRect().top).toBe(
+              bottoni[1].getBoundingClientRect().top
+            )
+          }
+          await userEvent.keyboard('{Escape}')
+          await waitFor(() =>
+            expect(within(document.body).queryByRole('alertdialog')).toBeNull()
+          )
+        }
+      }
+    } finally {
+      if (densita === undefined) delete radice.dataset.density
+      else radice.dataset.density = densita
+    }
+  },
+}

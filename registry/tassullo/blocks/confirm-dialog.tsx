@@ -392,7 +392,11 @@ export function ConfirmDialog({
       ) : null}
       <ContenutoConferma
         data-slot="confirm-dialog-content"
-        className={className}
+        // Un gradino più larga di `AlertDialogContent`: in densità touch
+        // due etichette come «Continua a modificare» e «Chiudi senza
+        // salvare» uscivano dal margine. Con etichette ancora più lunghe i
+        // bottoni vanno a capo (`sm:flex-wrap` nel piede).
+        className={cn("data-[size=default]:sm:max-w-md", className)}
       >
         <AlertDialogHeader>
           <AlertDialogTitle>{titolo}</AlertDialogTitle>
@@ -452,7 +456,7 @@ export function ConfirmDialog({
             {corpo}
           </div>
         ) : null}
-        <AlertDialogFooter>
+        <AlertDialogFooter className="sm:flex-wrap">
           <AlertDialogCancel disabled={inCorso}>{annulla}</AlertDialogCancel>
           {/*
            * `variant`, non una classe di colore: `--destructive` è il colore

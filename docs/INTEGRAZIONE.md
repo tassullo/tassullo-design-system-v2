@@ -326,7 +326,8 @@ build. Controlla quattro cose:
   `public/`, e nessun CSS dell'app lo importa.
 
 Esce con errore alla prima violazione e dice perché. Una riga che deve fare
-eccezione porta un commento `tassullo-controllo: <il motivo>`. Vuole la rete
+eccezione porta un commento `tassullo-controllo: <il motivo>`. Un numero di issue
+o di errore in un commento (`#4008`) non conta come colore. Vuole la rete
 per leggere il registry; `--solo-stile` fa solo le regole sul codice, senza
 rete. In un'app appena creata, alla fine del setup, deve passare pulito.
 

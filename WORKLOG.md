@@ -15986,3 +15986,19 @@ Francesco: «Sì, procedi». PR #270 unita con CI verde (`9e3386e`).
 - Anagrafe e Studio: PR di adozione della `v2.0.50`, demo a Francesco prima di unire.
 - Anagrafe: `User.Read` su Entra ID, poi la foto.
 
+
+## 2026-12-24 — Lotto 1 delle proposte: #248, #261, #272, #274, #275, #277, #278
+
+Francesco ha chiesto di analizzare le quindici proposte aperte; ne sono usciti quattro lotti, con la #70 che resta rinviata. «Sì, lotto 1». Ragionamento, scelte e misure in `docs/DECISIONI.md` §111.
+
+- `blocks/data-table.tsx`: `totaleMostrabili` (righe dopo l'apertura dell'albero) in sentinella, tetto di caricamento e memoria dello scorrimento; piede che va a capo, con soglie sulla larghezza della tabella; «Colonne», «Righe per pagina», «Togli i filtri» e i filtri in misura normale.
+- `blocks/file-upload.tsx`: bottone e crocette in misura normale. `blocks/confirm-dialog.tsx`: `max-w-md` e bottoni che vanno a capo. `ui/accordion.tsx`: selettore dei collegamenti. `blocks/ingrandimento.tsx`: prop `foglio`. `scripts/tassullo-controllo.mjs`: riferimenti nei commenti.
+- Scene nuove: «Con collegamenti» dell'accordion, «Foglio chiaro» (in pagina e aperto), e quattro prove nascoste (albero infinito, piede stretto, etichette lunghe, foglio chiaro).
+
+**Test.** Le cinque prove nuove sono rosse sul codice di partenza e verdi su quello nuovo. Guardate in fotografia dallo Storybook costruito: tabella a 320, 375 e 1280px, conferma, foglio chiaro, accordion, `file-upload` in normale e touch. `check:statici` e `npm run build` verdi. `test:a11y` e `test:webkit` lanciati **insieme**: 738 scene per passata, 0 violazioni di axe, ma è caduta una prova di `pdf-preview` in ciascuno («Pagina Iniziale» nella passata chiaro/chiuso, «Zoom in una griglia, prova» in WebKit). Il blocco non è toccato da questo ramo, e il worker di pdfjs che parte tardi a macchina carica era già a verbale. Rilanciati uno alla volta: WebKit 56 su 56, passata chiaro/chiuso verde.
+
+#### Aperti
+
+- Francesco: guardare le scene; tre cose cambiano aspetto anche in densità normale (controlli di tabella e `file-upload` da 28 a 32px, conferma da 384 a 448px).
+- Poi la versione, col commento di adozione sulle sette issue. Nelle app: un bottone `sm` messo accanto a «Colonne» o ai filtri va portato a misura normale; si tolgono i ripieghi (`perPagina={100}` in Anagrafe, `no-underline!` e «n. 4008» in Officina).
+- Lotti 2, 3 e 4: #140, #141, #276, #273; #249, #262; #157.

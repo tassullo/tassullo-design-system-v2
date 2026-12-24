@@ -4612,3 +4612,20 @@ Il blocco è nostro e compone `field` e `input-group` senza varianti: nessuna ri
 
 **Foto dell'utente.** Il campo `foto` di `UtenteShell` mostra la foto del profilo Microsoft (Entra ID); le iniziali restano per chi non ne ha una e mentre la foto si carica. L'utente non sceglie niente. Il guscio non può leggerla da sé, perché non ha l'accesso dell'utente: l'app la legge da Microsoft Graph (`/me/photo/$value`, permesso `User.Read`) e la passa come indirizzo; a 404 non passa niente. Scena «Con foto», con un disegno al posto della foto.
 
+## 111. Lotto 1 delle proposte di dicembre: sette correzioni (#248, #261, #272, #274, #275, #277, #278, 2026-12-24)
+
+Ogni causa è stata cercata nel codice prima di correggere; le cinque prove nuove nel browser falliscono sul codice di partenza e passano su quello nuovo.
+
+**Scorrimento infinito con le sottorighe aperte (#261).** Le righe rese contano le sottorighe aperte, il totale con cui si confrontavano no (`getFilteredRowModel().rows` è il solo primo livello). Il difetto era in tre punti, non solo nella sentinella che la issue indica: anche nel tetto di `caricate`, che si fermava al numero dei gruppi, e nel ritorno allo scorrimento ricordato da `memoria`. Il totale ora è `getPrePaginatedRowModel().rows.length`, le righe dopo l'apertura dell'albero e prima della paginazione. Il conto scritto nel piede non cambia: dice i gruppi.
+
+**Il piede della tabella sta nella tabella (#272).** Il gruppo di destra va a capo: la scelta delle righe su una riga, pagina e frecce sull'altra. Scartato far sparire «Righe per pagina», che toglierebbe una scelta proprio sul telefono. L'etichetta «Righe» e i salti a prima e ultima pagina compaiono da `@lg` (512px di **tabella**) e non più da `sm:` della finestra: in una card stretta sulla scrivania il gruppo usciva allo stesso modo. Provato a 295, 335, 350 e 365px, in normale e in touch.
+
+**I controlli dei blocchi in misura normale (#275).** `sm` in touch fa 42px: è la ragione per cui `page-header` e i bottoni di pagina già non lo usano. Passano a misura normale «Colonne», «Righe per pagina», «Togli i filtri», i filtri della barra e «Reset» della tabella; in `file-upload` il bottone, nelle due forme, e la crocetta che toglie un file. In touch fanno 48px, in densità normale 32 invece di 28, come il campo di ricerca e le frecce accanto. I filtri non erano nella issue: stanno sulla stessa riga di «Colonne». Restano sotto i 48px il titolo ordinabile di una colonna (42, nell'intestazione) e la crocetta sopra una miniatura (36, coprirebbe l'immagine).
+
+**La conferma è un gradino più larga (#274).** Da `max-w-sm` a `max-w-md` (448px): in touch «Continua a modificare» e «Chiudi senza salvare» vogliono 409px, margini compresi, contro 384. Con etichette ancora più lunghe i bottoni vanno a capo. Vale per ogni `tassullo-confirm-dialog`; `ui/alert-dialog` non cambia.
+
+**La sottolineatura dell'accordion salta riquadri e bottoni (#277).** Il selettore diventa `[&_a:not([data-slot],[class*='group/button'])]`. `data-slot` da solo non basta: un `<a>` con `buttonVariants` non ce l'ha, e si riconosce dalla classe `group/button`. Cambiano solo le stringhe di classi.
+
+**Un `#` con sole cifre in un commento non è un colore (#278).** `tassullo-controllo` toglie i riferimenti dai commenti, anche su più righe, prima di applicare le regole. Fuori dai commenti `#000` resta un errore, e in un commento lo resta un esadecimale con lettere. Nove casi nuovi nell'autotest.
+
+**Il foglio chiaro dell'ingrandimento (#248).** `foglio="chiaro"` mette `.light` del tema sul solo foglio, in pagina e a tutta finestra; lente, area, comandi e intestazione seguono la modalità. Di serie resta `"tema"`: un disegno colorato coi token deve seguire la modalità.

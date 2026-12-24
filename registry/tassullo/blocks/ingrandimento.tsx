@@ -170,6 +170,13 @@ export type AreaIngrandimentoProps = SorgenteIngrandimento & {
    * dell'SVG o dalla misura dell'immagine.
    */
   rapporto?: number
+  /**
+   * Il fondo del foglio. `"tema"`, il predefinito, segue la modalità
+   * dell'interfaccia, per un disegno colorato coi token. `"chiaro"` resta
+   * carta bianca anche in modalità scura, per un disegno tecnico coi suoi
+   * colori fissi; comandi e intestazione seguono sempre il tema.
+   */
+  foglio?: "tema" | "chiaro"
   /** L'area che si ingrandisce, per darle il fuoco all'apertura. */
   refArea?: RefObject<HTMLDivElement | null>
   className?: string
@@ -182,6 +189,7 @@ export type AreaIngrandimentoProps = SorgenteIngrandimento & {
 export function AreaIngrandimento({
   etichetta,
   rapporto,
+  foglio: tipoFoglio = "tema",
   refArea,
   className,
   ...sorgente
@@ -502,6 +510,7 @@ export function AreaIngrandimento({
           ref={foglio}
           data-slot="ingrandimento-foglio"
           className={cn(
+            tipoFoglio === "chiaro" && "light",
             "absolute top-0 left-0 bg-background text-foreground shadow-sm *:pointer-events-none *:block *:size-full",
             !pronta && "invisible",
           )}
@@ -582,6 +591,13 @@ export type IngrandimentoProps = SorgenteIngrandimento & {
   descrizione?: string
   /** Larghezza diviso altezza. Di serie si legge dal `viewBox` o dall'immagine. */
   rapporto?: number
+  /**
+   * Il fondo del foglio. `"tema"`, il predefinito, segue la modalità
+   * dell'interfaccia, per un disegno colorato coi token. `"chiaro"` resta
+   * carta bianca anche in modalità scura, per un disegno tecnico coi suoi
+   * colori fissi; comandi e intestazione seguono sempre il tema.
+   */
+  foglio?: "tema" | "chiaro"
   /** Le classi dell'anteprima in pagina, per esempio una larghezza massima. */
   className?: string
 }
@@ -594,6 +610,7 @@ export function Ingrandimento({
   titolo,
   descrizione,
   rapporto,
+  foglio = "tema",
   className,
   ...sorgente
 }: IngrandimentoProps) {
@@ -631,7 +648,10 @@ export function Ingrandimento({
         <span
           ref={anteprima}
           aria-hidden
-          className="block *:pointer-events-none *:block *:size-full"
+          className={cn(
+            "block *:pointer-events-none *:block *:size-full",
+            foglio === "chiaro" && "light bg-background text-foreground",
+          )}
           style={rapportoUsato ? { aspectRatio: rapportoUsato } : undefined}
         >
           <Contenuto sorgente={sorgente} alt="" onCaricata={leggiDalContenuto} />
@@ -660,6 +680,7 @@ export function Ingrandimento({
           {...sorgente}
           etichetta={titolo}
           rapporto={rapportoUsato ?? undefined}
+          foglio={foglio}
           refArea={refArea}
           className="flex-1"
         />

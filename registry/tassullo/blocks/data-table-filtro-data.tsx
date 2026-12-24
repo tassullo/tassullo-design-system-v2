@@ -101,7 +101,7 @@ export function FiltroData<TDato extends RowData>({
   return (
     <Popover open={aperto} onOpenChange={setAperto}>
       <PopoverTrigger
-        render={<Button type="button" variant="outline" size="sm" className={BORDO_FILTRO} />}
+        render={<Button type="button" variant="outline" className={BORDO_FILTRO} />}
       >
         {haValore ? (
           <span
@@ -139,7 +139,7 @@ export function FiltroData<TDato extends RowData>({
         {/* La via da tastiera per togliere il filtro: la X sul grilletto è
             solo per il mouse. Come «Cancella» del filtro a intervallo. */}
         <div className="border-t border-border p-3">
-          <Button type="button" variant="outline" size="sm" className="w-full" onClick={azzera} disabled={!haValore}>
+          <Button type="button" variant="outline" className="w-full" onClick={azzera} disabled={!haValore}>
             Cancella
           </Button>
         </div>

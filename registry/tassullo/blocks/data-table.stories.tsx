@@ -5945,3 +5945,96 @@ export const DalServerProva: StoryObj<typeof DataTable<Prodotto>> = {
   render: () => <ListaDalServer ritardo="a mano" conTaglio />,
   play: provaDalServer,
 }
+
+// ── Scene di misura: albero infinito, piede stretto ─────────────────────
+
+type Gruppo = { id: string; nome: string; figli?: Gruppo[] }
+
+const colGruppi = creaColonne<Gruppo>()
+const COLONNE_GRUPPI = colGruppi.columns([
+  colGruppi.accessor('nome', {
+    header: ({ column }) => <IntestazioneColonna colonna={column} titolo="Nome" />,
+    meta: { titolo: 'Nome' },
+    cell: ({ row, getValue }) => <CellaAlbero riga={row}>{getValue<string>()}</CellaAlbero>,
+  }),
+])
+
+// 43 gruppi con tre figli l'uno: aperti, 172 righe.
+const GRUPPI: Gruppo[] = Array.from({ length: 43 }, (_, g) => ({
+  id: `g${g}`,
+  nome: `Gruppo ${g + 1}`,
+  figli: Array.from({ length: 3 }, (_, f) => ({ id: `g${g}-${f}`, nome: `Articolo ${g + 1}.${f + 1}` })),
+}))
+
+// Con le sottorighe aperte lo scorrimento infinito arriva all'ultima riga.
+// Prima si contavano i soli gruppi, e l'elenco si fermava a 43 righe.
+export const AlberoInfinitoProva: StoryObj<typeof DataTable<Gruppo>> = {
+  name: 'Albero, scorrimento infinito, prova',
+  tags: ['!dev', '!autodocs'],
+  render: () => (
+    <div className="flex h-120 min-h-0 flex-col">
+      <DataTable
+        colonne={COLONNE_GRUPPI}
+        dati={GRUPPI}
+        idRiga={(g) => g.id}
+        getSottoRighe={(g) => g.figli}
+        righeEspanse={true}
+        onRigheEspanseChange={() => {}}
+        perPagina="infinito"
+        altezza="ferma"
+        className="min-h-0 flex-1"
+        nomeRighe={{ singolare: 'gruppo', plurale: 'gruppi' }}
+        vuoto={{ titolo: 'Nessun gruppo' }}
+      />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const riquadro = canvasElement.querySelector<HTMLElement>('[data-slot="table-container"]')!
+    const righe = () => canvasElement.querySelectorAll('tbody tr:not([aria-hidden])').length
+    for (let passo = 0; passo < 4; passo++) {
+      const prima = righe()
+      riquadro.scrollTop = riquadro.scrollHeight
+      await waitFor(() => expect(righe()).toBeGreaterThan(prima))
+      if (righe() === 172) break
+    }
+    await expect(righe()).toBe(172)
+    await expect(within(canvasElement).getByText('Articolo 43.3')).toBeInTheDocument()
+  },
+}
+
+// Il piede resta nella larghezza della tabella, nelle due densità, da 320px di
+// finestra in su (295px di tabella), e i suoi controlli in touch fanno 48px.
+export const PiedeStrettoProva: Story = {
+  name: 'Piede stretto, prova',
+  tags: ['!dev', '!autodocs'],
+  args: { ...Prodotti.args, selezione: false },
+  render: (args) => (
+    <div className="flex flex-col gap-8">
+      {(['normale', 'touch'] as const).flatMap((densita) =>
+        [295, 335, 350, 365].map((larghezza) => (
+          <div key={`${densita}-${larghezza}`} data-density={densita} data-prova={densita} style={{ width: larghezza }}>
+            <DataTable {...args} />
+          </div>
+        ))
+      )}
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const riquadri = canvasElement.querySelectorAll<HTMLElement>('[data-prova]')
+    await expect(riquadri.length).toBe(8)
+    for (const riquadro of riquadri) {
+      const destra = riquadro.getBoundingClientRect().right
+      const dentro = within(riquadro)
+      const controlli = [
+        dentro.getByRole('button', { name: 'Pagina successiva' }),
+        dentro.getByRole('combobox', { name: 'Righe per pagina' }),
+        dentro.getByRole('button', { name: 'Colonne' }),
+      ]
+      for (const c of controlli) {
+        const r = c.getBoundingClientRect()
+        await expect(r.right).toBeLessThanOrEqual(destra + 0.5)
+        await expect(r.height).toBe(riquadro.dataset.prova === 'touch' ? 48 : 32)
+      }
+    }
+  },
+}

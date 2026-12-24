@@ -48,7 +48,6 @@ export function FiltroResetTutti<TDato extends RowData>({ tabella }: FiltroReset
     <Button
       type="button"
       variant="outline"
-      size="sm"
       onClick={() => tabella.resetColumnFilters()}
     >
       <XIcon aria-hidden />
