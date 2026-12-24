@@ -470,6 +470,7 @@ primitive che gli servono**.
 |---|---|---|
 | `tassullo-app-shell` | il guscio: colonna di navigazione, fascia in alto, menu dell'utente. Si monta una volta, attorno a tutta l'app | `npx shadcn@latest add @tassullo/tassullo-app-shell` |
 | `tassullo-accesso` | la schermata d'accesso, con account aziendale e/o email e password. Sta fuori dal guscio | `npx shadcn@latest add @tassullo/tassullo-accesso` |
+| `tassullo-accesso-cornice`, `tassullo-accesso-esito`, `tassullo-richiesta-link`, `tassullo-nuova-password` | le schermate intorno all'accesso, per un'app con email e password: registrazione, «Controlla la posta», password dimenticata, password da scegliere | `npx shadcn@latest add @tassullo/tassullo-accesso-cornice` |
 | `tassullo-page-header` | percorso e azioni della pagina, nella fascia del guscio | `npx shadcn@latest add @tassullo/tassullo-page-header` |
 | `tassullo-data-table` | la tabella: ricerca, ordinamento, paginazione, stati vuoti | `npx shadcn@latest add @tassullo/tassullo-data-table` |
 

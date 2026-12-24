@@ -16,8 +16,9 @@ import { Button } from '@/registry/tassullo/ui/button'
  *
  * **Quando sì, quando no.** In ogni app, fuori dal guscio. Le schermate che
  * le stanno intorno — registrazione, password dimenticata, verifica
- * dell'email — si compongono con le primitive, come mostra
- * `Pagine/Schermate d'accesso`.
+ * dell'email — si compongono con `tassullo-accesso-cornice`,
+ * `tassullo-accesso-esito`, `tassullo-richiesta-link` e
+ * `tassullo-nuova-password`, come mostra `Pagine/Schermate d'accesso`.
  *
  * ```bash
  * npx shadcn@latest add tassullo/tassullo-design-system-v2/tassullo-accesso
@@ -54,8 +55,12 @@ import { Button } from '@/registry/tassullo/ui/button'
  *   bottone.
  * - `dominioAziendale`: chi scrive un indirizzo dei dipendenti viene mandato al
  *   bottone Microsoft.
- * - `onPasswordDimenticata` e `onRegistrati`: i due collegamenti, solo se
- *   passati.
+ * - `linkPasswordDimenticata` e `linkRegistrati`: i due collegamenti, solo se
+ *   passati, come elemento del router: `<Link to="/registrati" />`.
+ * - `verifica`: lo spazio per un controllo anti-bot; con `verificato={false}`
+ *   «Accedi» aspetta.
+ * - `autoFocus`, `onEmail` e `piede`: il cursore già nel campo, l'email mentre
+ *   si scrive, e ciò che l'app vuole dire in fondo.
  *
  * **Regole d'uso.**
  *
@@ -139,8 +144,8 @@ export const Credenziali: Story = {
     descrizione: 'Servizi tecnici per progettazione e impresa',
     modo: 'credenziali',
     onAccediConCredenziali: () => {},
-    onPasswordDimenticata: () => {},
-    onRegistrati: () => {},
+    linkPasswordDimenticata: <a href="#password-dimenticata" />,
+    linkRegistrati: <a href="#registrati" />,
   },
 }
 
@@ -152,8 +157,8 @@ const conDueVie = {
   dominioAziendale: 'esempio.it',
   onAccedi: () => {},
   onAccediConCredenziali: () => {},
-  onPasswordDimenticata: () => {},
-  onRegistrati: () => {},
+  linkPasswordDimenticata: <a href="#password-dimenticata" />,
+  linkRegistrati: <a href="#registrati" />,
   etichettaRegistrati: 'Registrati con il codice di invito',
 }
 
@@ -203,6 +208,28 @@ export const CredenzialiSpente: Story = {
   args: { ...conDueVie, credenzialiAbilitate: false },
 }
 
+/**
+ * `verifica` con `verificato={false}`: il controllo anti-bot dell'app sta sopra
+ * «Accedi», che aspetta. In fondo, `piede`.
+ */
+export const ConVerifica: Story = {
+  name: 'Con verifica anti-bot',
+  args: {
+    ...conDueVie,
+    verificato: false,
+    verifica: (
+      <div className="rounded-md border p-4 text-center text-sm text-muted-foreground">
+        Qui il controllo dell&apos;app
+      </div>
+    ),
+    piede: (
+      <p className="text-center text-sm text-muted-foreground">
+        Serve aiuto? Scrivi ad assistenza@esempio.it
+      </p>
+    ),
+  },
+}
+
 const entra = fn()
 const entraMicrosoft = fn()
 
@@ -249,6 +276,27 @@ export const ModuloProva: Story = {
     await userEvent.clear(email)
     await userEvent.type(email, 'laura@altroesempio.it')
     await waitFor(() => expect(accedi).toBeEnabled())
+  },
+}
+
+export const VerificaProva: Story = {
+  name: 'Verifica e collegamenti, prova',
+  tags: ['!dev', '!autodocs'],
+  args: { ...conDueVie, autoFocus: true, verificato: false, onAccediConCredenziali: entra },
+  play: async ({ canvasElement }) => {
+    entra.mockClear()
+    const c = within(canvasElement)
+    await waitFor(() => expect(c.getByLabelText('Email')).toHaveFocus())
+    await userEvent.type(c.getByLabelText('Email'), 'mario@fuori.it')
+    await userEvent.type(c.getByLabelText('Password'), 'segreta{Enter}')
+    expect(c.getByRole('button', { name: 'Accedi' })).toBeDisabled()
+    expect(entra).not.toHaveBeenCalled()
+    // Collegamenti veri, che si aprono anche in un'altra scheda.
+    expect(c.getByRole('link', { name: 'Password dimenticata?' })).toHaveAttribute(
+      'href',
+      '#password-dimenticata'
+    )
+    expect(c.getByRole('link', { name: /Registrati/ })).toHaveAttribute('href', '#registrati')
   },
 }
 

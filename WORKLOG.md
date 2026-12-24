@@ -16209,6 +16209,8 @@ Proposta arrivata dalle app. Francesco ha scelto su due confronti resi: bottone 
 - `blocks/accesso.tsx`, item `tassullo-accesso`; `lib/errori-accesso.ts`, item `errori-accesso`.
 - Tolta `tassullo-pagina-login`, con la voce del registry; le scene sono passate a `Blocchi/Accesso`.
 - Quattro prove: modulo, dopo un errore, schermo stretto in touch, errori di Microsoft.
+- «Accesso completo», chiesto da Francesco dopo il confronto con Studio: i quattro pezzi per le schermate intorno (cornice, esito, richiesta di un link, nuova password), `requisiti-password`, e le aggiunte all'accesso. `Pagine/Schermate d'accesso` ora si compone con questi. Altre quattro prove.
+- Un'altra sessione stava scrivendo lo stesso blocco su `fras/blocco-accesso`: si è fermata e ha tolto i suoi file. Da lì viene `onEmail`.
 
 **Test.** `check:statici`, tipi, lint, build e `build-storybook` verdi. `test:a11y`: 773 scene; tre passate verdi al primo giro, la quarta (chiaro, popup chiuso) al secondo. `test:webkit`: 58 su 59 al primo giro, 59 su 59 al secondo.
 

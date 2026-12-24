@@ -120,6 +120,19 @@
       "docs": "  import { messaggioErroreMicrosoft } from '@/lib/errori-accesso'\n\n  try {\n    await instance.loginRedirect(loginRequest)\n  } catch (e) {\n    console.warn('[accesso]', e)\n    setErrore(messaggioErroreMicrosoft(e))\n  }\n\nAccetta un errore di MSAL o un testo «codice: descrizione». Il codice del\nprovider non arriva mai a chi legge: per la diagnosi si scrive in console."
     },
     {
+      "name": "requisiti-password",
+      "type": "registry:lib",
+      "title": "Requisiti della password",
+      "description": "Le regole di una password nuova in un posto solo: lunghezzaMinima(n), maiuscole e minuscole, un numero, un simbolo, senzaEmail(email), o una propria. Da lì l'elenco a video, gli errori all'invio (erroriNuovaPassword) e la robustezza (robustezzaPassword).",
+      "files": [
+        {
+          "path": "registry/tassullo/lib/requisiti-password.ts",
+          "type": "registry:lib"
+        }
+      ],
+      "docs": "  const requisiti = [lunghezzaMinima(12), senzaEmail(email)]\n  const errori = erroriNuovaPassword(password, ripeti, requisiti)\n\nUna regola propria è `{ testo, prova }`; una che decide il server è\n`{ testo, stato }`, con stato da-fare, in-corso, fatto o fallito: per esempio il\nconfronto con le password violate. Le regole devono essere quelle del server,\nche resta l'autorità."
+    },
+    {
       "name": "supporto",
       "type": "registry:lib",
       "title": "Tipi del supporto",
@@ -2047,6 +2060,7 @@
       "title": "Schermata d'accesso",
       "description": "La prima schermata di ogni app: marchio, «<App> Tassullo», una riga di descrizione e le vie per entrare (modo: microsoft | credenziali | entrambi). Bottone «Accedi con account aziendale» sempre chiaro, errore accanto alla via che l'ha prodotto, disponibilità per via. Non importa MSAL: l'app passa onAccedi e il logo Microsoft.",
       "dependencies": [
+        "@base-ui/react",
         "cn",
         "lucide-react"
       ],
@@ -2060,15 +2074,108 @@
       "registryDependencies": [
         "@tassullo/alert",
         "@tassullo/button",
-        "@tassullo/card",
         "@tassullo/errori-accesso",
         "@tassullo/field",
         "@tassullo/input",
         "@tassullo/input-group",
         "@tassullo/spinner",
+        "@tassullo/tassullo-accesso-cornice",
         "@tassullo/tema"
       ],
-      "docs": "  import { Accesso } from '@/components/blocks/accesso'\n  import { messaggioErroreMicrosoft } from '@/lib/errori-accesso'\n\n  <Accesso\n    titolo=\"Anagrafe Tassullo\"\n    descrizione=\"Documentazione tecnica di prodotto\"\n    logoMicrosoft={<img src=\"/microsoft-logo.svg\" alt=\"\" className=\"size-4\" />}\n    stato={errore ? 'errore' : inCorso ? 'in-corso' : 'inattivo'}\n    messaggioErrore={errore ? messaggioErroreMicrosoft(errore) : undefined}\n    configurato={isAuthConfigured}\n    onAccedi={() => instance.loginRedirect(loginRequest)}\n  />\n\nIl titolo è «<App> Tassullo»; la descrizione dice in una riga cos'è l'app. Il\nbottone Microsoft è sempre chiaro e la sua etichetta non si cambia.\n\n`modo`: \"microsoft\" di serie, \"credenziali\", \"entrambi\". Con email e password\n`onAccediConCredenziali` riceve `{ email, password }`; una via senza il suo\ngestore non compila. In \"entrambi\" `statoDi` dice a quale via si riferisce\n`stato`, e `dominioAziendale` manda al bottone Microsoft chi scrive un\nindirizzo dei dipendenti.\n\n`avviso` è un nodo sopra i campi per ciò che non è un errore, anche col suo\nbottone: \"Conferma il tuo indirizzo email\". `titoloErrore` cambia il titolo\ndell'errore delle credenziali. `configurato={false}` e\n`credenzialiAbilitate={false}` spengono una via lasciandola in vista.\n\nIl logo Microsoft lo passa l'app: è un marchio di terzi a colori fissi. Restano\nall'app anche il campo nascosto anti-bot e le schermate intorno\n(registrazione, password dimenticata, verifica dell'email).\n\nLa schermata dell'app che faceva la stessa cosa si toglie, con la sua funzione\nche traduceva gli errori."
+      "docs": "  import { Accesso } from '@/components/blocks/accesso'\n  import { messaggioErroreMicrosoft } from '@/lib/errori-accesso'\n\n  <Accesso\n    titolo=\"Anagrafe Tassullo\"\n    descrizione=\"Documentazione tecnica di prodotto\"\n    logoMicrosoft={<img src=\"/microsoft-logo.svg\" alt=\"\" className=\"size-4\" />}\n    stato={errore ? 'errore' : inCorso ? 'in-corso' : 'inattivo'}\n    messaggioErrore={errore ? messaggioErroreMicrosoft(errore) : undefined}\n    configurato={isAuthConfigured}\n    onAccedi={() => instance.loginRedirect(loginRequest)}\n  />\n\nIl titolo è «<App> Tassullo»; la descrizione dice in una riga cos'è l'app. Il\nbottone Microsoft è sempre chiaro e la sua etichetta non si cambia.\n\n`modo`: \"microsoft\" di serie, \"credenziali\", \"entrambi\". Con email e password\n`onAccediConCredenziali` riceve `{ email, password }`; una via senza il suo\ngestore non compila. In \"entrambi\" `statoDi` dice a quale via si riferisce\n`stato`, e `dominioAziendale` manda al bottone Microsoft chi scrive un\nindirizzo dei dipendenti.\n\n`avviso` è un nodo sopra i campi per ciò che non è un errore, anche col suo\nbottone: \"Conferma il tuo indirizzo email\". `titoloErrore` cambia il titolo\ndell'errore delle credenziali. `configurato={false}` e\n`credenzialiAbilitate={false}` spengono una via lasciandola in vista.\n\n`verifica` fa posto a un controllo anti-bot dell'app, e con `verificato={false}`\n«Accedi» aspetta. `linkPasswordDimenticata` e `linkRegistrati` sono elementi del\nrouter, `<Link to=\"/registrati\" />`: il blocco dà testo e aspetto. `autoFocus`\nmette il cursore nel campo email, `onEmail` dice l'indirizzo mentre si scrive,\n`piede` è lo spazio in fondo. Tutto ciò che non si passa non compare.\n\nIl modo si può scegliere al volo:\n`modo={isAuthConfigured ? 'entrambi' : 'credenziali'}` nasconde la via Microsoft\ndove non c'è.\n\nIl logo Microsoft lo passa l'app: è un marchio di terzi a colori fissi. Per le\nschermate intorno ci sono `tassullo-accesso-cornice`, `tassullo-accesso-esito`,\n`tassullo-richiesta-link` e `tassullo-nuova-password`.\n\nLa schermata dell'app che faceva la stessa cosa si toglie, con la sua funzione\nche traduceva gli errori."
+    },
+    {
+      "name": "tassullo-accesso-cornice",
+      "type": "registry:block",
+      "title": "Cornice delle schermate d'accesso",
+      "description": "La cornice delle schermate che si vedono prima di entrare: schermo centrato, marchio, titolo, descrizione, stretta o larga. Per registrazione, nuova password e ogni altra schermata fuori dal guscio.",
+      "dependencies": [
+        "cn"
+      ],
+      "files": [
+        {
+          "path": "registry/tassullo/blocks/accesso-cornice.tsx",
+          "type": "registry:component",
+          "target": "components/blocks/accesso-cornice.tsx"
+        }
+      ],
+      "registryDependencies": [
+        "@tassullo/card",
+        "@tassullo/tema"
+      ],
+      "docs": "  <AccessoCornice titolo=\"Scegli una nuova password\" larga>\n    …\n  </AccessoCornice>\n\n`larga` è per i moduli coi campi affiancati: nella cornice stretta\n`@md/field-group:grid-cols-2` li tiene uno sotto l'altro. L'accesso\n(`tassullo-accesso`) e gli esiti (`tassullo-accesso-esito`) hanno già questa\ncornice."
+    },
+    {
+      "name": "tassullo-accesso-esito",
+      "type": "registry:block",
+      "title": "Esito di una schermata d'accesso",
+      "description": "Una schermata d'accesso che è un messaggio: «Controlla la posta», «Conferma in corso», «Indirizzo confermato», «Link non valido», con le azioni per andare avanti e lo spazio per un modulo.",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "files": [
+        {
+          "path": "registry/tassullo/blocks/accesso-esito.tsx",
+          "type": "registry:component",
+          "target": "components/blocks/accesso-esito.tsx"
+        }
+      ],
+      "registryDependencies": [
+        "@tassullo/empty",
+        "@tassullo/field",
+        "@tassullo/spinner",
+        "@tassullo/tassullo-accesso-cornice",
+        "@tassullo/tema"
+      ],
+      "docs": "  <AccessoEsito\n    tipo=\"posta\"\n    titolo=\"Controlla la posta\"\n    descrizione=\"Ti abbiamo mandato un link di conferma.\"\n    azioni={<Button className=\"w-full\">Rispedisci il link</Button>}\n    nota=\"Se non arriva, guarda nella posta indesiderata.\"\n  />\n\n`tipo` decide l'icona: posta, in-corso, riuscito, errore. `children` è un modulo\no un avviso in mezzo, per esempio `tassullo-richiesta-link` sotto «Link non\nvalido»."
+    },
+    {
+      "name": "tassullo-richiesta-link",
+      "type": "registry:block",
+      "title": "Richiesta di un link",
+      "description": "Un indirizzo email e un bottone per farsi mandare un link: password dimenticata, nuovo link di conferma. Controlla l'indirizzo, mostra attesa ed errore, fa posto a un controllo anti-bot.",
+      "files": [
+        {
+          "path": "registry/tassullo/blocks/richiesta-link.tsx",
+          "type": "registry:component",
+          "target": "components/blocks/richiesta-link.tsx"
+        }
+      ],
+      "registryDependencies": [
+        "@tassullo/alert",
+        "@tassullo/button",
+        "@tassullo/field",
+        "@tassullo/input",
+        "@tassullo/spinner",
+        "@tassullo/tema"
+      ],
+      "docs": "  <AccessoCornice titolo=\"Password dimenticata\">\n    <RichiestaLink onInvia={invia} stato={stato} messaggioErrore={errore} />\n  </AccessoCornice>\n\n`onInvia` riceve un indirizzo già controllato. A invio riuscito si passa a\n`tassullo-accesso-esito`, con le stesse parole che l'indirizzo esista o no.\n`verifica` fa posto a un controllo anti-bot; con `verificato={false}` il bottone\naspetta."
+    },
+    {
+      "name": "tassullo-nuova-password",
+      "type": "registry:block",
+      "title": "Nuova password",
+      "description": "I due campi con cui si sceglie una password: requisiti che si accendono mentre si scrive, barra della robustezza (facoltativa), riscontro che le due password coincidono, «Mostra» per tutti e due.",
+      "dependencies": [
+        "cn",
+        "lucide-react"
+      ],
+      "files": [
+        {
+          "path": "registry/tassullo/blocks/nuova-password.tsx",
+          "type": "registry:component",
+          "target": "components/blocks/nuova-password.tsx"
+        }
+      ],
+      "registryDependencies": [
+        "@tassullo/field",
+        "@tassullo/input",
+        "@tassullo/input-group",
+        "@tassullo/requisiti-password",
+        "@tassullo/spinner",
+        "@tassullo/tema"
+      ],
+      "docs": "  import { erroriNuovaPassword, lunghezzaMinima, senzaEmail } from '@/lib/requisiti-password'\n\n  const requisiti = [lunghezzaMinima(12), senzaEmail(email)]\n\n  <FieldGroup>\n    <NuovaPassword\n      password={password}\n      onPassword={setPassword}\n      ripeti={ripeti}\n      onRipeti={setRipeti}\n      requisiti={requisiti}\n      {...errori}\n    />\n  </FieldGroup>\n\n  // all'invio\n  const errori = erroriNuovaPassword(password, ripeti, requisiti)\n\nI requisiti sono quelli del server. `robustezza={false}` toglie la barra."
     },
     {
       "name": "tassullo-pagina-lista",

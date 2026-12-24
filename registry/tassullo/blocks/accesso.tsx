@@ -10,19 +10,14 @@
  * Non importa MSAL: `onAccedi` è la cucitura. Il logo Microsoft lo passa
  * l'app, perché è di terzi e a colori fissi.
  */
-import { useId, useState, type FormEvent, type ReactNode } from "react"
+import { useId, useState, type FormEvent, type ReactElement, type ReactNode } from "react"
+import { useRender } from "@base-ui/react/use-render"
 import { LogInIcon } from "lucide-react"
 
 import { cn } from "cn"
+import { AccessoCornice } from "@/registry/tassullo/blocks/accesso-cornice"
 import { Alert, AlertDescription, AlertTitle } from "@/registry/tassullo/ui/alert"
-import { Button } from "@/registry/tassullo/ui/button"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/registry/tassullo/ui/card"
+import { Button, buttonVariants } from "@/registry/tassullo/ui/button"
 import {
   Field,
   FieldDescription,
@@ -64,20 +59,32 @@ type ProprietaComuni = {
   credenzialiAbilitate?: boolean
   /** Il marchio Microsoft, passato dall'app. Senza, resta un'icona generica. */
   logoMicrosoft?: ReactNode
-  /** Un avviso sopra i campi che non è un errore, col suo bottone se serve: «Conferma il tuo indirizzo email». */
+  /** Un avviso in cima che non è un errore, col suo bottone se serve: «Conferma il tuo indirizzo email». */
   avviso?: ReactNode
-  /** Mostrato solo se passato: il collegamento sotto il campo password. */
-  onPasswordDimenticata?: () => void
-  /** Mostrato solo se passato: il collegamento in fondo. */
-  onRegistrati?: () => void
+  /** Lo spazio per un controllo anti-bot dell'app, sopra «Accedi». */
+  verifica?: ReactNode
+  /** `false` finché il controllo non è superato: «Accedi» aspetta. */
+  verificato?: boolean
+  /** L'email a ogni tasto, per un'app che ne ha bisogno prima dell'invio: rimandare il link di conferma. */
+  onEmail?: (email: string) => void
+  /** Il cursore già nel campo email all'apertura. */
+  autoFocus?: boolean
+  /** Il collegamento sotto il campo password, solo se passato: `<Link to="/password-dimenticata" />`. */
+  linkPasswordDimenticata?: ReactElement
+  /** Il collegamento in fondo, solo se passato: `<Link to="/registrati" />`. */
+  linkRegistrati?: ReactElement
   /** Il testo del collegamento in fondo. Di serie «Registrati». */
   etichettaRegistrati?: string
+  /** Ciò che l'app vuole dire in fondo: assistenza, informativa. */
+  piede?: ReactNode
   className?: string
 }
 
 /*
  * Un'unione su `modo`, e non gestori facoltativi: così una via dichiarata
- * senza il suo gestore non compila.
+ * senza il suo gestore non compila. `"credenziali"` accetta anche ciò che
+ * serve all'altra via e lo ignora, perché un'app possa scegliere il modo al
+ * volo: `modo={configurato ? "entrambi" : "credenziali"}`.
  */
 type ViaMicrosoft = {
   modo?: "microsoft"
@@ -86,43 +93,68 @@ type ViaMicrosoft = {
   statoDi?: never
   dominioAziendale?: never
 }
-type ViaCredenziali = {
-  modo: "credenziali"
-  onAccedi?: never
+type ConCredenziali = {
   onAccediConCredenziali: (credenziali: CredenzialiAccesso) => void
-  statoDi?: never
-  dominioAziendale?: never
-}
-type ViaEntrambi = {
-  modo: "entrambi"
-  onAccedi: () => void
-  onAccediConCredenziali: (credenziali: CredenzialiAccesso) => void
-  /** A quale via si riferisce `stato`. Di serie `credenziali`. */
+  /** Con due vie, a quale si riferisce `stato`. Di serie `credenziali`. */
   statoDi?: "microsoft" | "credenziali"
-  /** Il dominio dei dipendenti, senza chiocciola: chi scrive un indirizzo così viene mandato al bottone Microsoft. */
+  /** Con due vie, il dominio dei dipendenti senza chiocciola: chi scrive un indirizzo così viene mandato al bottone Microsoft. */
   dominioAziendale?: string
 }
+type ViaCredenziali = ConCredenziali & { modo: "credenziali"; onAccedi?: () => void }
+type ViaEntrambi = ConCredenziali & { modo: "entrambi"; onAccedi: () => void }
 
 export type AccessoProps = ProprietaComuni & (ViaMicrosoft | ViaCredenziali | ViaEntrambi)
+
+/** L'elemento passato dall'app con l'aspetto di un collegamento. In attesa non si segue. */
+function Collegamento({
+  elemento,
+  className,
+  spento,
+  children,
+}: {
+  elemento: ReactElement
+  className: string
+  spento: boolean
+  children: ReactNode
+}) {
+  return useRender({
+    render: elemento,
+    props: {
+      className: cn(
+        buttonVariants({ variant: "link" }),
+        className,
+        spento && "pointer-events-none opacity-50",
+      ),
+      "aria-disabled": spento || undefined,
+      tabIndex: spento ? -1 : undefined,
+      children,
+    },
+  })
+}
 
 export function Accesso({
   titolo,
   descrizione,
   modo = "microsoft",
   stato = "inattivo",
-  statoDi = modo === "microsoft" ? "microsoft" : "credenziali",
+  statoDi = "credenziali",
   titoloErrore = "Email o password non corretti",
   messaggioErrore,
   configurato = true,
   credenzialiAbilitate = true,
   logoMicrosoft,
   avviso,
+  verifica,
+  verificato = true,
+  onEmail,
+  autoFocus,
   dominioAziendale,
   onAccedi,
   onAccediConCredenziali,
-  onPasswordDimenticata,
-  onRegistrati,
+  linkPasswordDimenticata,
+  linkRegistrati,
   etichettaRegistrati = "Registrati",
+  piede,
   className,
 }: AccessoProps) {
   const id = useId()
@@ -131,22 +163,25 @@ export function Accesso({
 
   const conCredenziali = modo !== "microsoft"
   const conMicrosoft = modo !== "credenziali"
+  // Con una via sola lo stato è suo, qualunque cosa dica `statoDi`.
+  const via = modo === "entrambi" ? statoDi : modo
   const inCorso = stato === "in-corso"
-  const inCorsoMicrosoft = inCorso && statoDi === "microsoft"
-  const inCorsoCredenziali = inCorso && statoDi === "credenziali"
-  const erroreMicrosoft = stato === "errore" && statoDi === "microsoft"
-  const erroreCredenziali = stato === "errore" && statoDi === "credenziali"
+  const inCorsoMicrosoft = inCorso && via === "microsoft"
+  const inCorsoCredenziali = inCorso && via === "credenziali"
+  const erroreMicrosoft = stato === "errore" && via === "microsoft"
+  const erroreCredenziali = stato === "errore" && via === "credenziali"
   const campiSpenti = !credenzialiAbilitate || inCorso
   const emailAziendale =
+    conMicrosoft &&
     !!dominioAziendale &&
     email.trim().toLowerCase().endsWith(`@${dominioAziendale.toLowerCase()}`)
 
   function inviaCredenziali(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault()
-    if (campiSpenti || emailAziendale) return
+    if (campiSpenti || emailAziendale || !verificato) return
     // Un campo vuoto non si manda al server: ci si riporta il cursore.
     const vuoto = [...evento.currentTarget.querySelectorAll("input")].find(
-      (campo) => !campo.value.trim()
+      (campo) => !campo.value.trim(),
     )
     if (vuoto) {
       vuoto.focus()
@@ -160,159 +195,137 @@ export function Accesso({
   }
 
   return (
-    <main
-      data-slot="accesso"
-      className={cn(
-        "flex min-h-svh w-full items-center justify-center bg-background p-4",
-        className
-      )}
-    >
-      <Card className="w-full max-w-sm">
-        <CardHeader className="gap-2 text-center">
-          <span aria-hidden className="marchio-t size-10 justify-self-center" />
-          <CardTitle role="heading" aria-level={1} className="text-2xl">
-            {titolo}
-          </CardTitle>
-          <CardDescription>{descrizione}</CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4">
-          {conCredenziali ? (
-            <>
-              {avviso}
-              <form onSubmit={inviaCredenziali} noValidate>
-                <FieldGroup>
-                  {erroreCredenziali ? (
-                    <Alert variant="destructive">
-                      <AlertTitle>{titoloErrore}</AlertTitle>
-                      <AlertDescription>
-                        {messaggioErrore ?? "Controlla l’indirizzo e la password, poi riprova."}
-                      </AlertDescription>
-                    </Alert>
-                  ) : null}
-                  <Field>
-                    <FieldLabel htmlFor={`${id}-email`}>Email</FieldLabel>
-                    <Input
-                      id={`${id}-email`}
-                      name="email"
-                      type="email"
-                      autoComplete="username"
-                      placeholder="nome@esempio.it"
-                      value={email}
-                      onChange={(evento) => setEmail(evento.target.value)}
-                      aria-invalid={erroreCredenziali || undefined}
-                      aria-describedby={emailAziendale ? `${id}-aziendale` : undefined}
-                      disabled={campiSpenti}
-                    />
-                    {emailAziendale ? (
-                      <FieldDescription id={`${id}-aziendale`}>
-                        Gli indirizzi @{dominioAziendale} entrano con «{ETICHETTA_MICROSOFT}», qui
-                        sotto.
-                      </FieldDescription>
-                    ) : null}
-                  </Field>
-                  <Field>
-                    <FieldLabel htmlFor={`${id}-password`}>Password</FieldLabel>
-                    <InputGroup>
-                      <InputGroupInput
-                        id={`${id}-password`}
-                        name="password"
-                        type={mostraPassword ? "text" : "password"}
-                        autoComplete="current-password"
-                        aria-invalid={erroreCredenziali || undefined}
-                        disabled={campiSpenti}
-                      />
-                      <InputGroupAddon align="inline-end">
-                        <InputGroupButton
-                          onClick={() => setMostraPassword((m) => !m)}
-                          disabled={campiSpenti}
-                          aria-pressed={mostraPassword}
-                        >
-                          {mostraPassword ? "Nascondi" : "Mostra"}
-                        </InputGroupButton>
-                      </InputGroupAddon>
-                    </InputGroup>
-                    {onPasswordDimenticata ? (
-                      // `Field` allarga i figli a tutta la riga: l'involucro
-                      // tiene il collegamento largo quanto il suo testo.
-                      <div className="flex justify-end">
-                        <Button
-                          type="button"
-                          variant="link"
-                          className="p-0"
-                          disabled={campiSpenti}
-                          onClick={onPasswordDimenticata}
-                        >
-                          Password dimenticata?
-                        </Button>
-                      </div>
-                    ) : null}
-                  </Field>
-                  <Button type="submit" className="w-full" disabled={campiSpenti || emailAziendale}>
-                    {inCorsoCredenziali ? <Spinner aria-label="" /> : null}
-                    {inCorsoCredenziali ? "Accesso in corso…" : "Accedi"}
-                  </Button>
-                  {!credenzialiAbilitate ? (
-                    <FieldDescription className="text-center">
-                      Accesso con email e password non ancora disponibile.
-                    </FieldDescription>
-                  ) : null}
-                </FieldGroup>
-              </form>
-            </>
-          ) : null}
-          {modo === "entrambi" ? (
-            <>
-              <FieldSeparator className="[&>[data-slot=field-separator-content]]:bg-card">
-                oppure
-              </FieldSeparator>
-              <FieldDescription className="text-center">Team Tassullo</FieldDescription>
-            </>
-          ) : null}
-          {conMicrosoft ? (
-            <>
-              {/* Accanto al suo bottone: in cima si leggerebbe come «email sbagliata». */}
-              {erroreMicrosoft ? (
-                <Alert variant="destructive">
-                  <AlertTitle>Accesso con Microsoft non riuscito</AlertTitle>
-                  <AlertDescription>
-                    {messaggioErrore ?? "Riprova; se succede ancora, scrivi all’amministratore."}
-                  </AlertDescription>
-                </Alert>
-              ) : null}
-              <Button
-                type="button"
-                variant="outline"
-                // A 320px in densità touch il testo non sta su una riga: va a capo.
-                className="h-auto min-h-8 w-full py-1 whitespace-normal"
-                disabled={!configurato || inCorso}
-                onClick={onAccedi}
-              >
-                {inCorsoMicrosoft ? <Spinner aria-label="" /> : (logoMicrosoft ?? <LogInIcon />)}
-                {inCorsoMicrosoft ? "Accesso in corso…" : ETICHETTA_MICROSOFT}
-              </Button>
-              {!configurato ? (
-                <FieldDescription className="text-center">
-                  L’accesso con account aziendale non è ancora configurato.
+    <AccessoCornice titolo={titolo} descrizione={descrizione} className={className}>
+      {avviso}
+      {conCredenziali ? (
+        <form onSubmit={inviaCredenziali} noValidate>
+          <FieldGroup>
+            {erroreCredenziali ? (
+              <Alert variant="destructive">
+                <AlertTitle>{titoloErrore}</AlertTitle>
+                <AlertDescription>
+                  {messaggioErrore ?? "Controlla l’indirizzo e la password, poi riprova."}
+                </AlertDescription>
+              </Alert>
+            ) : null}
+            <Field>
+              <FieldLabel htmlFor={`${id}-email`}>Email</FieldLabel>
+              <Input
+                id={`${id}-email`}
+                name="email"
+                type="email"
+                autoComplete="username"
+                placeholder="nome@esempio.it"
+                autoFocus={autoFocus}
+                value={email}
+                onChange={(evento) => {
+                    setEmail(evento.target.value)
+                    onEmail?.(evento.target.value.trim())
+                  }}
+                aria-invalid={erroreCredenziali || undefined}
+                aria-describedby={emailAziendale ? `${id}-aziendale` : undefined}
+                disabled={campiSpenti}
+              />
+              {emailAziendale ? (
+                <FieldDescription id={`${id}-aziendale`}>
+                  Gli indirizzi @{dominioAziendale} entrano con «{ETICHETTA_MICROSOFT}», qui sotto.
                 </FieldDescription>
               ) : null}
-            </>
+            </Field>
+            <Field>
+              <FieldLabel htmlFor={`${id}-password`}>Password</FieldLabel>
+              <InputGroup>
+                <InputGroupInput
+                  id={`${id}-password`}
+                  name="password"
+                  type={mostraPassword ? "text" : "password"}
+                  autoComplete="current-password"
+                  aria-invalid={erroreCredenziali || undefined}
+                  disabled={campiSpenti}
+                />
+                <InputGroupAddon align="inline-end">
+                  <InputGroupButton
+                    onClick={() => setMostraPassword((m) => !m)}
+                    disabled={campiSpenti}
+                    aria-pressed={mostraPassword}
+                  >
+                    {mostraPassword ? "Nascondi" : "Mostra"}
+                  </InputGroupButton>
+                </InputGroupAddon>
+              </InputGroup>
+              {linkPasswordDimenticata ? (
+                // `Field` allarga i figli a tutta la riga: l'involucro
+                // tiene il collegamento largo quanto il suo testo.
+                <div className="flex justify-end">
+                  <Collegamento elemento={linkPasswordDimenticata} className="p-0" spento={inCorso}>
+                    Password dimenticata?
+                  </Collegamento>
+                </div>
+              ) : null}
+            </Field>
+            {verifica}
+            <Button
+              type="submit"
+              className="w-full"
+              disabled={campiSpenti || emailAziendale || !verificato}
+            >
+              {inCorsoCredenziali ? <Spinner aria-label="" /> : null}
+              {inCorsoCredenziali ? "Accesso in corso…" : "Accedi"}
+            </Button>
+            {!credenzialiAbilitate ? (
+              <FieldDescription className="text-center">
+                Accesso con email e password non ancora disponibile.
+              </FieldDescription>
+            ) : null}
+          </FieldGroup>
+        </form>
+      ) : null}
+      {modo === "entrambi" ? (
+        <>
+          <FieldSeparator className="[&>[data-slot=field-separator-content]]:bg-card">
+            oppure
+          </FieldSeparator>
+          <FieldDescription className="text-center">Team Tassullo</FieldDescription>
+        </>
+      ) : null}
+      {conMicrosoft ? (
+        <>
+          {/* Accanto al suo bottone: in cima si leggerebbe come «email sbagliata». */}
+          {erroreMicrosoft ? (
+            <Alert variant="destructive">
+              <AlertTitle>Accesso con Microsoft non riuscito</AlertTitle>
+              <AlertDescription>
+                {messaggioErrore ?? "Riprova; se succede ancora, scrivi all’amministratore."}
+              </AlertDescription>
+            </Alert>
           ) : null}
-          {onRegistrati ? (
+          <Button
+            type="button"
+            variant="outline"
+            // A 320px in densità touch il testo non sta su una riga: va a capo.
+            className="h-auto min-h-8 w-full py-1 whitespace-normal"
+            disabled={!configurato || inCorso}
+            onClick={onAccedi}
+          >
+            {inCorsoMicrosoft ? <Spinner aria-label="" /> : (logoMicrosoft ?? <LogInIcon />)}
+            {inCorsoMicrosoft ? "Accesso in corso…" : ETICHETTA_MICROSOFT}
+          </Button>
+          {!configurato ? (
             <FieldDescription className="text-center">
-              Non hai un account?{" "}
-              <Button
-                type="button"
-                variant="link"
-                className="h-auto p-0"
-                disabled={inCorso}
-                onClick={onRegistrati}
-              >
-                {etichettaRegistrati}
-              </Button>
+              L’accesso con account aziendale non è ancora configurato.
             </FieldDescription>
           ) : null}
-        </CardContent>
-      </Card>
-    </main>
+        </>
+      ) : null}
+      {linkRegistrati ? (
+        <FieldDescription className="text-center">
+          Non hai un account?{" "}
+          <Collegamento elemento={linkRegistrati} className="h-auto p-0" spento={inCorso}>
+            {etichettaRegistrati}
+          </Collegamento>
+        </FieldDescription>
+      ) : null}
+      {piede}
+    </AccessoCornice>
   )
 }

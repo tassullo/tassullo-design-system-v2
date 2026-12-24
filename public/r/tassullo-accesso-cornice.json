@@ -1,0 +1,23 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "tassullo-accesso-cornice",
+  "title": "Cornice delle schermate d'accesso",
+  "description": "La cornice delle schermate che si vedono prima di entrare: schermo centrato, marchio, titolo, descrizione, stretta o larga. Per registrazione, nuova password e ogni altra schermata fuori dal guscio.",
+  "dependencies": [
+    "cn"
+  ],
+  "registryDependencies": [
+    "@tassullo/card",
+    "@tassullo/tema"
+  ],
+  "files": [
+    {
+      "path": "registry/tassullo/blocks/accesso-cornice.tsx",
+      "content": "/**\n * `tassullo-accesso-cornice` — la cornice delle schermate fuori dal guscio\n * (#291). Studio la riscriveva in sei schermate d'accesso, le nostre scene in\n * sette. `docs/DECISIONI.md` §121.\n */\nimport type { ReactNode } from \"react\"\n\nimport { cn } from \"cn\"\nimport {\n  Card,\n  CardContent,\n  CardDescription,\n  CardHeader,\n  CardTitle,\n} from \"@/registry/tassullo/ui/card\"\n\nexport type AccessoCorniceProps = {\n  titolo: string\n  descrizione?: ReactNode\n  /** Per un modulo coi campi affiancati: solo da questa larghezza in su `@md/field-group:` li mette in riga. */\n  larga?: boolean\n  children?: ReactNode\n  className?: string\n}\n\nexport function AccessoCornice({\n  titolo,\n  descrizione,\n  larga = false,\n  children,\n  className,\n}: AccessoCorniceProps) {\n  return (\n    <main\n      data-slot=\"accesso\"\n      className={cn(\n        \"flex min-h-svh w-full items-center justify-center bg-background p-4\",\n        className,\n      )}\n    >\n      <Card className={cn(\"w-full\", larga ? \"max-w-lg\" : \"max-w-sm\")}>\n        <CardHeader className=\"gap-2 text-center\">\n          <span aria-hidden className=\"marchio-t size-10 justify-self-center\" />\n          <CardTitle role=\"heading\" aria-level={1} className=\"text-2xl\">\n            {titolo}\n          </CardTitle>\n          {descrizione ? <CardDescription>{descrizione}</CardDescription> : null}\n        </CardHeader>\n        <CardContent className=\"flex flex-col gap-4\">{children}</CardContent>\n      </Card>\n    </main>\n  )\n}\n",
+      "type": "registry:component",
+      "target": "components/blocks/accesso-cornice.tsx"
+    }
+  ],
+  "docs": "  <AccessoCornice titolo=\"Scegli una nuova password\" larga>\n    …\n  </AccessoCornice>\n\n`larga` è per i moduli coi campi affiancati: nella cornice stretta\n`@md/field-group:grid-cols-2` li tiene uno sotto l'altro. L'accesso\n(`tassullo-accesso`) e gli esiti (`tassullo-accesso-esito`) hanno già questa\ncornice.",
+  "type": "registry:block"
+}

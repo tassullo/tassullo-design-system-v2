@@ -4742,7 +4742,9 @@ Ogni causa è stata cercata nel codice prima di correggere; le cinque prove nuov
 
 **I campi li porta il blocco**, scelta di Francesco. L'alternativa era un blocco che tenesse cornice e parte Microsoft, coi campi passati dall'app. Il costo della scelta è che ciò che serve alla sola Studio diventa prop: `avviso` (l'email da confermare, col reinvio del link e il controllo anti-bot), `titoloErrore`, `dominioAziendale`, `etichettaRegistrati`. Una necessità nuova di Studio passa di qui.
 
-**Il blocco non accetta figli e non esporta la cornice**: le schermate intorno (registrazione, password dimenticata, verifica) la ricompongono ancora, come in `Pagine/Schermate d'accesso`.
+**Accesso completo, a pezzi separati** (Francesco, lo stesso giorno: il design system «va reso il più ampio possibile», e sono le app a scegliere). Le schermate intorno all'accesso esistevano solo in Studio e nelle nostre scene. Ora sono quattro item, e ogni app installa quelli che le servono: `tassullo-accesso-cornice`, `tassullo-accesso-esito`, `tassullo-richiesta-link`, `tassullo-nuova-password`, più `requisiti-password` in `lib/`. All'accesso si sono aggiunti `verifica`/`verificato`, i collegamenti veri (`linkPasswordDimenticata`, `linkRegistrati`: elementi del router e non gestori, così si aprono anche in un'altra scheda), `autoFocus`, `onEmail`, `piede`. Tutto facoltativo: ciò che non si passa non compare. A Studio restano i campi della registrazione, la bozza, Turnstile e le chiamate al server.
+
+**I requisiti della password li dichiara l'app, senza un valore di serie**: devono essere quelli del suo server, e un elenco predefinito prometterebbe regole che il server non ha. Studio ne usa uno, la lunghezza; le nostre scene ne mostrano sei. La barra della robustezza non decide niente, e finché manca un requisito non supera «debole».
 
 **In attesa si spegne tutto**, non la sola via premuta: due accessi insieme non hanno senso. **Un campo vuoto** riporta lì il cursore e non chiama l'app; il bottone non si spegne, perché con la compilazione automatica del browser un campo pieno può sembrare vuoto finché non si clicca.
 
