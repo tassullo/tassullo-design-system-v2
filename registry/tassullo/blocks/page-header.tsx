@@ -80,6 +80,7 @@ import {
   Fragment,
   useContext,
   useEffect,
+  useLayoutEffect,
   useState,
   type ComponentType,
   type ReactElement,
@@ -147,7 +148,7 @@ export type LivelloPercorso = {
  * Un'azione di pagina, **dichiarata e non già disegnata**.
  *
  * L'intestazione deve poter rendere la stessa azione in due forme — bottone
- * intero quando la fascia è larga, riga di menu quando è stretta — e per farlo
+ * intero quando c'è posto, riga di menu quando non c'è — e per farlo
  * deve sapere *cosa* è un'azione, non riceverla già fatta. Con del JSX opaco
  * l'unica strada sarebbe disegnarlo due volte, cioè dei bottoni dentro le righe
  * di un menu: markup sbagliato, e ogni azione annunciata due volte.
@@ -156,7 +157,7 @@ export type LivelloPercorso = {
  * colore viene dietro. **Una sola `primaria` per pagina** — due bottoni
  * arancioni nella stessa intestazione non sono due azioni importanti, sono zero.
  *
- * `icona` non è facoltativa per vezzo: quando la fascia è stretta l'azione
+ * `icona` non è facoltativa per vezzo: quando non c'è posto l'azione
  * diventa una riga di menu, e una riga senza icona dentro un elenco che ne ha
  * resta disallineata.
  */
@@ -209,7 +210,7 @@ export function IntestazioneProvider({ children }: { children: ReactNode }) {
 // pagina rende la propria intestazione.
 //
 // **`@container/fascia` è la riga che rende le soglie sensate**: da qui in giù
-// `@md/fascia:` e `@2xl/fascia:` guardano la larghezza di questa barra, non
+// `@md/fascia:` guarda la larghezza di questa barra, non
 // quella dello schermo. Attenzione a quale larghezza: una container query
 // `inline-size` misura il **riquadro di contenuto**, cioè al netto del `px-4` —
 // che segue la densità, 32px in tutto in normale e 48 in touch. È una
@@ -376,109 +377,190 @@ function Percorso({ livelli }: { livelli: LivelloPercorso[] }) {
   )
 }
 
+/** Sotto questa larghezza utile della fascia (`@md`, 28rem) le azioni stanno tutte nel menu. */
+const FASCIA_STRETTA = 448
+
+/** La larghezza che il percorso vorrebbe per farsi leggere intero, anche se ora è troncato. */
+function larghezzaPercorso(ancora: HTMLElement): number {
+  const lista = ancora.querySelector('[data-slot="breadcrumb-list"]')
+  const primo = lista?.firstElementChild
+  const ultimo = lista?.lastElementChild
+  if (!primo || !ultimo) return 0
+  const pagina = ultimo.querySelector('[data-slot="breadcrumb-page"]')
+  const nascosto = pagina ? pagina.scrollWidth - pagina.clientWidth : 0
+  return ultimo.getBoundingClientRect().right - primo.getBoundingClientRect().left + nascosto
+}
+
 /**
- * Le azioni, in due forme e una fonte sola.
+ * Quante azioni restano bottoni, e quali: gli indici di quelle che vanno nel
+ * menu «⋮».
  *
- * **Fascia larga: bottoni interi. Fascia stretta: un solo bottone «⋯»** con
- * dentro tutte le azioni. Non è una preferenza estetica, è aritmetica misurata
- * a 375px: due bottoni con l'etichetta per esteso occupano 283px dei
- * 375 disponibili, e al nome della pagina ne restano **7** — sparisce. Con una
- * sola azione ne restano 149, che bastano per «Famiglie» ma non per un titolo
- * vero. Il numero delle azioni non era il problema, e ridurle a icone era una
- * risposta parziale che non scala: cinque icone in touch fanno 328px di 375.
+ * Escono dalla fascia **una alla volta, dall'ultima dell'elenco alla prima**; la
+ * primaria esce dopo tutte le altre, dovunque sia scritta. Al percorso resta la
+ * larghezza che gli serve, fino a metà dello spazio: un nome di pagina più
+ * lungo si tronca, o svuoterebbe la fascia delle azioni.
+ */
+function indiciNelMenu(ancora: HTMLElement, riga: HTMLElement, azioni: AzionePagina[]): number[] {
+  const tutte = azioni.map((_, i) => i)
+  const fascia = ancora.closest('[data-slot="page-header-bar"]') ?? ancora
+  const stileFascia = getComputedStyle(fascia)
+  const utile =
+    fascia.clientWidth - parseFloat(stileFascia.paddingLeft) - parseFloat(stileFascia.paddingRight)
+  // `!(… >= …)`: senza un layout, come in un test con jsdom, le misure non sono numeri.
+  if (!(utile >= FASCIA_STRETTA)) return tutte
+
+  const larghezze = [...riga.children].map((c) => c.getBoundingClientRect().width)
+  const menu = larghezze[azioni.length] ?? 0
+  const spazio = parseFloat(getComputedStyle(riga).columnGap) || 0
+  const posto = ancora.clientWidth
+  const percorso = Math.min(larghezzaPercorso(ancora), posto / 2)
+
+  const uscita = [
+    ...tutte.filter((i) => azioni[i]!.ruolo !== "primaria").reverse(),
+    ...tutte.filter((i) => azioni[i]!.ruolo === "primaria").reverse(),
+  ]
+  for (let n = 0; n < uscita.length; n++) {
+    const fuori = uscita.slice(n)
+    const occupato = fuori.reduce((somma, i) => somma + larghezze[i]! + spazio, 0)
+    if (percorso + occupato + (n > 0 ? menu + spazio : 0) <= posto) {
+      return uscita.slice(0, n).sort((x, y) => x - y)
+    }
+  }
+  return tutte
+}
+
+/**
+ * Le azioni: bottoni finché c'è posto, le altre nel menu «⋮».
  *
- * Le due forme stanno **entrambe nel DOM**, una spenta con `hidden`. `hidden` è
- * `display: none`, quindi la forma spenta esce anche dall'albero di
+ * Decide lo **spazio misurato** — quello della fascia, dei bottoni e del
+ * percorso — e non una soglia: due azioni corte ci stanno dove quattro lunghe
+ * coprirebbero il nome della pagina. Sotto `@md` (448px) vanno tutte nel menu:
+ * sul telefono un bottone con l'etichetta per esteso toglierebbe il posto al
+ * nome della pagina.
+ *
+ * Ogni bottone sta **sempre nel DOM**, anche quando la sua azione è nel menu:
+ * lì è `invisible` e fuori dal flusso. Così la sua larghezza si può sempre
+ * misurare, e `visibility: hidden` lo toglie dalla tastiera e dall'albero di
  * accessibilità: nessuna azione viene annunciata due volte.
- *
- * **`@2xl/fascia` (672px)**: a **1024×touch** la fascia ha 592px utili, quindi
- * lì le azioni entrano nel menu. Una soglia `lg:` sulla finestra le terrebbe
- * intere, ma solo per un compromesso imposto dalla ramificazione per densità
- * — «a 768 in touch non resterebbe niente» — che una soglia sulla fascia non
- * deve fare. Nelle altre sette celle misurate le due regole danno lo stesso
- * esito.
  *
  * **Taglia normale, non `sm`**: `sm` in densità touch fa 42px, cioè sotto i 44
  * di WCAG e sotto i 48 di un bottone in cantiere. La normale
  * fa 32px in normale e 48 in touch.
  *
- * **Un'azione con `href` è un collegamento, non un `Button`**: nella forma
- * larga un `<a>` con le classi di `buttonVariants`, nella forma stretta una
- * voce del menu resa come `<a>`. `Button` è un bottone, e col `render` di un
+ * **Un'azione con `href` è un collegamento, non un `Button`**: nella fascia
+ * un `<a>` con le classi di `buttonVariants`, nel menu una voce resa come
+ * `<a>`. `Button` è un bottone, e col `render` di un
  * `<a>` metterebbe `type="button"` sul collegamento. Disabilitata, torna un
  * `Button` spento: un collegamento non ha uno stato disabilitato.
  */
-function Azioni({ azioni }: { azioni: AzionePagina[] }) {
+function Azioni({ azioni, ancora }: { azioni: AzionePagina[]; ancora: HTMLElement }) {
+  const [riga, setRiga] = useState<HTMLElement | null>(null)
+  // Gli indici come testo: un valore primitivo, che React confronta da sé e
+  // che non fa ripartire il render quando la misura dà lo stesso esito.
+  const [menu, setMenu] = useState("")
+
+  // A ogni render: un titolo, un'azione o un livello del percorso possono
+  // essere cambiati. Prima che il browser dipinga, quindi senza sfarfallio.
+  useLayoutEffect(() => {
+    if (!riga) return
+    const misura = () => setMenu(indiciNelMenu(ancora, riga, azioni).join())
+    misura()
+    if (typeof ResizeObserver === "undefined") return
+    // La fascia che si stringe, la densità e il carattere che cambiano i bottoni.
+    const osservatore = new ResizeObserver(misura)
+    osservatore.observe(ancora)
+    for (const bottone of riga.children) osservatore.observe(bottone)
+    return () => osservatore.disconnect()
+  })
+
   if (azioni.length === 0) return null
+  const indici = menu === "" ? [] : menu.split(",").map(Number)
+  const nelMenu = azioni.filter((_, i) => indici.includes(i))
+  // `transition-none`: il bottone anima ogni proprietà, `visibility` compresa, e
+  // resterebbe in vista sopra gli altri per la durata dell'animazione.
+  const nascosta = "invisible absolute top-0 right-0 transition-none"
   return (
-    <>
-      <div className="ml-auto hidden shrink-0 items-center gap-2 @2xl/fascia:flex">
-        {azioni.map((a) =>
-          a.href && !a.disabilitata ? (
-            <a
-              key={a.titolo}
-              href={a.href}
-              onClick={a.onClick}
-              className={cn(buttonVariants({ variant: VARIANTE[a.ruolo ?? "secondaria"] }))}
-            >
-              <a.icona />
-              {a.titolo}
-            </a>
-          ) : (
+    <div
+      ref={setRiga}
+      data-slot="page-header-azioni"
+      className="relative ml-auto flex shrink-0 items-center gap-2"
+    >
+      {azioni.map((a, i) =>
+        a.href && !a.disabilitata ? (
+          <a
+            key={a.titolo}
+            href={a.href}
+            onClick={a.onClick}
+            className={cn(
+              buttonVariants({ variant: VARIANTE[a.ruolo ?? "secondaria"] }),
+              indici.includes(i) && nascosta,
+            )}
+          >
+            <a.icona />
+            {a.titolo}
+          </a>
+        ) : (
+          <Button
+            key={a.titolo}
+            variant={VARIANTE[a.ruolo ?? "secondaria"]}
+            disabled={a.disabilitata}
+            onClick={a.onClick}
+            className={cn(indici.includes(i) && nascosta)}
+          >
+            <a.icona />
+            {a.titolo}
+          </Button>
+        ),
+      )}
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          render={
             <Button
+              variant="ghost"
+              size="icon"
+              aria-label="Altre azioni"
+              className={cn(nelMenu.length === 0 && nascosta)}
+            >
+              <EllipsisVerticalIcon />
+            </Button>
+          }
+        />
+        <DropdownMenuContent align="end" sideOffset={4} className="w-56">
+          {nelMenu.map((a) => (
+            /*
+             * `variant="destructive"` e non `className="text-destructive"`:
+             * `--destructive` è l'arancione-rosso dei *fondi*, e come testo
+             * su un menu scuro dà **3.52:1**. La
+             * variante del componente usa `destructive-subtle-foreground`,
+             * che è il rosso *leggibile*. Stessa coppia di trappole di
+             * `--primary`/`--accent-ink`: il colore del fondo non è il colore
+             * del testo.
+             */
+            <DropdownMenuItem
               key={a.titolo}
-              variant={VARIANTE[a.ruolo ?? "secondaria"]}
               disabled={a.disabilitata}
               onClick={a.onClick}
+              variant={a.ruolo === "distruttiva" ? "destructive" : "default"}
+              {...(a.href && !a.disabilitata ? { render: <a href={a.href} /> } : {})}
             >
               <a.icona />
               {a.titolo}
-            </Button>
-          ),
-        )}
-      </div>
-      <div className="ml-auto shrink-0 @2xl/fascia:hidden">
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            render={
-              <Button variant="ghost" size="icon" aria-label="Altre azioni">
-                <EllipsisVerticalIcon />
-              </Button>
-            }
-          />
-          <DropdownMenuContent align="end" sideOffset={4} className="w-56">
-            {azioni.map((a) => (
-              /*
-               * `variant="destructive"` e non `className="text-destructive"`:
-               * `--destructive` è l'arancione-rosso dei *fondi*, e come testo
-               * su un menu scuro dà **3.52:1**. La
-               * variante del componente usa `destructive-subtle-foreground`,
-               * che è il rosso *leggibile*. Stessa coppia di trappole di
-               * `--primary`/`--accent-ink`: il colore del fondo non è il colore
-               * del testo.
-               */
-              <DropdownMenuItem
-                key={a.titolo}
-                disabled={a.disabilitata}
-                onClick={a.onClick}
-                variant={a.ruolo === "distruttiva" ? "destructive" : "default"}
-                {...(a.href && !a.disabilitata ? { render: <a href={a.href} /> } : {})}
-              >
-                <a.icona />
-                {a.titolo}
-              </DropdownMenuItem>
-            ))}
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </div>
-    </>
+            </DropdownMenuItem>
+          ))}
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </div>
   )
 }
 
 export type PageHeaderProps = {
   /** Il percorso, dal livello più alto alla pagina corrente. L'ultimo non è un collegamento. */
   percorso?: LivelloPercorso[]
-  /** Le azioni della pagina. Una sola `primaria`. */
+  /**
+   * Le azioni della pagina, dalla più alla meno usata. Una sola `primaria`.
+   * Quando non ci stanno tutte vanno nel menu «⋮» una alla volta, dall'ultima
+   * dell'elenco; la primaria per ultima.
+   */
   azioni?: AzionePagina[]
   /**
    * Il titolo per chi non vede lo schermo. **Non si vede**: è un `h1` in
@@ -551,7 +633,7 @@ export function PageHeader({
     <div data-slot="page-header-content" className="contents">
       {nome ? <h1 className="sr-only">{nome}</h1> : null}
       {percorso.length > 0 ? <Percorso livelli={percorso} /> : null}
-      <Azioni azioni={azioni} />
+      <Azioni azioni={azioni} ancora={nodo} />
     </div>,
     nodo,
   )

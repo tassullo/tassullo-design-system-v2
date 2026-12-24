@@ -16017,3 +16017,19 @@ Francesco ha guardato i confronti prima e dopo delle modifiche che cambiano aspe
 
 - Anagrafe, Studio e Officina: adozione della `v2.0.51`.
 - Lotti 2, 3 e 4: #140, #141, #276, #273; #249, #262; #157.
+
+## 2026-12-24 — Lotto 2, #276: le azioni dell'intestazione vanno nel menu una alla volta
+
+Francesco ha guardato tre varianti affiancate e ha scelto la C, poi la regola su chi si nasconde per primo: «Ordine dell'elenco». Ragionamento in `docs/DECISIONI.md` §112.
+
+- `blocks/page-header.tsx`: `Azioni` misura fascia, bottoni e percorso; una sola fila di bottoni, quelli nel menu restano nel DOM `invisible` e fuori dal flusso. Via la soglia `@2xl`.
+- Un difetto trovato dalla prova: `Button` ha `transition-all`, che anima anche `visibility`, e i bottoni nascosti restavano in vista 150 ms sopra gli altri. Aggiunto `transition-none`.
+- Scene «Azioni che non ci stanno» e «Resta la primaria», più una prova da 1100 a 320px nelle due densità.
+
+**Test.** La prova è rossa sul codice di prima (nome della pagina troncato già in densità normale) e verde su quello nuovo, tre giri su tre in Chromium e uno in WebKit. `check:statici` e build verdi; `test:a11y` 741 scene, 2964 scansioni, 0 violazioni; `test:webkit` 56 su 56. I due gate nel browser lanciati uno dopo l'altro: niente cadute di `pdf-preview`.
+
+**Nota per le app.** Da reinstallare `tassullo-page-header`. Non rompe, nessuna prop nuova. Cambio di serie: fra 448 e 672px di fascia si vedono i bottoni che ci stanno, prima era tutto nel menu. L'ordine dell'elenco `azioni` ora conta: in fondo le meno usate.
+
+#### Aperti
+
+- Lotto 2: #273, #141, #140 (blocco nuovo, vuole la conferma di Francesco).
