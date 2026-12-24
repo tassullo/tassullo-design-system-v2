@@ -16199,3 +16199,5 @@ Difetto segnalato dalla sessione di Anagrafe; Francesco ha dato il via. Ragionam
 #### Aperti
 
 - `tassullo-controllo` che non riprova se l'indice del registry non si legge (voce precedente).
+
+**Pubblicata.** PR `tassullo/tassullo-design-system-v2#292` unita con la CI verde; etichetta `v2.0.55` su `34a55ee`. Verificata da fuori: indice 200, `tassullo-page-header` identico a quello del repo, `shadcn view` risolve e contiene la correzione. Le app sono ancora sulla `v2.0.54`.
