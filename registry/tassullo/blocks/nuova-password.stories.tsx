@@ -4,11 +4,9 @@ import { expect, userEvent, waitFor, within } from 'storybook/test'
 
 import { NuovaPassword } from '@/registry/tassullo/blocks/nuova-password'
 import {
-  ALMENO_UN_NUMERO,
-  ALMENO_UN_SIMBOLO,
   erroriNuovaPassword,
   lunghezzaMinima,
-  MAIUSCOLE_E_MINUSCOLE,
+  requisitiConsigliati,
   robustezzaPassword,
   senzaEmail,
 } from '@/registry/tassullo/lib/requisiti-password'
@@ -27,7 +25,7 @@ import { FieldGroup } from '@/registry/tassullo/ui/field'
  * ```
  *
  * ```tsx
- * const requisiti = [lunghezzaMinima(12), senzaEmail(email)]
+ * const requisiti = requisitiConsigliati(email)
  *
  * <NuovaPassword
  *   password={password}
@@ -43,7 +41,8 @@ import { FieldGroup } from '@/registry/tassullo/ui/field'
  * if (Object.keys(errori).length > 0) return setErrori(errori)
  * ```
  *
- * **Le prop.** `requisiti` è l'elenco delle regole: pronte ci sono
+ * **Le prop.** `requisiti` è l'elenco delle regole. `requisitiConsigliati(email)`
+ * le mette tutte; per un altro elenco, pronte ci sono
  * `lunghezzaMinima(n)`, `MAIUSCOLE_E_MINUSCOLE`, `ALMENO_UN_NUMERO`,
  * `ALMENO_UN_SIMBOLO` e `senzaEmail(email)`, e se ne aggiungono con
  * `{ testo, prova }`. Per una risposta che arriva dal server si passa
@@ -53,8 +52,8 @@ import { FieldGroup } from '@/registry/tassullo/ui/field'
  * **Regole d'uso.**
  *
  * - I requisiti sono quelli del server: la pagina non ne promette altri.
- * - La lunghezza conta più dei simboli: dodici caratteri senza altre regole
- *   valgono più di otto con maiuscole, cifre e simboli.
+ * - Si parte da `requisitiConsigliati`, e il server applica le stesse regole: una
+ *   regola solo a video si aggira.
  * - La barra è un suggerimento e non decide niente: finché manca un requisito
  *   non supera «debole».
  * - Va dentro un `FieldGroup`: dove c'è posto i requisiti stanno su due colonne.
@@ -113,21 +112,21 @@ function Modulo({ password: iniziale, ripeti: prima, ...resto }: ComponentProps<
   )
 }
 
-const tutti = [
-  lunghezzaMinima(12),
-  MAIUSCOLE_E_MINUSCOLE,
-  ALMENO_UN_NUMERO,
-  ALMENO_UN_SIMBOLO,
-  senzaEmail('mario.rossi@esempio.it'),
-]
+const tutti = requisitiConsigliati('mario.rossi@esempio.it')
 
-/** Una regola sola, la lunghezza. */
-export const Predefinito: Story = {}
+/** L'elenco consigliato, prima di scrivere. */
+export const Predefinito: Story = { args: { requisiti: tutti } }
 
-/** Tutte le regole pronte, con una password che ne rispetta alcune. */
-export const TutteLeRegole: Story = {
-  name: 'Tutte le regole',
+/** Una password che rispetta solo alcune regole: la barra non supera «debole». */
+export const MentreSiScrive: Story = {
+  name: 'Mentre si scrive',
   args: { requisiti: tutti, password: 'Tegola-ponte', ripeti: 'Tegola' },
+}
+
+/** Una regola sola, la lunghezza, per un server che chiede solo quella. */
+export const SoloLunghezza: Story = {
+  name: 'Solo la lunghezza',
+  args: { requisiti: [lunghezzaMinima(12)], password: 'tegola ponte neve', ripeti: 'tegola ponte neve' },
 }
 
 /** Una password forte, ripetuta giusta. */

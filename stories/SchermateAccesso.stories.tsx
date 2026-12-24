@@ -7,12 +7,8 @@ import { AccessoEsito } from '@/registry/tassullo/blocks/accesso-esito'
 import { NuovaPassword } from '@/registry/tassullo/blocks/nuova-password'
 import { RichiestaLink } from '@/registry/tassullo/blocks/richiesta-link'
 import {
-  ALMENO_UN_NUMERO,
-  ALMENO_UN_SIMBOLO,
   erroriNuovaPassword,
-  lunghezzaMinima,
-  MAIUSCOLE_E_MINUSCOLE,
-  senzaEmail,
+  requisitiConsigliati,
   type RequisitoPassword,
 } from '@/registry/tassullo/lib/requisiti-password'
 import { Alert, AlertDescription, AlertTitle } from '@/registry/tassullo/ui/alert'
@@ -240,15 +236,11 @@ function useVerificaViolata(password: string): EsitoViolata {
   return risposta.trovata ? 'trovata' : 'non-trovata'
 }
 
-/** Le regole della pagina: quelle pronte, più la risposta del controllo sulle password violate. */
+/** Le regole della pagina: quelle consigliate, più la risposta del controllo sulle password violate. */
 function useRequisiti(password: string, email = ''): RequisitoPassword[] {
   const esito = useVerificaViolata(password)
   return [
-    lunghezzaMinima(12),
-    MAIUSCOLE_E_MINUSCOLE,
-    ALMENO_UN_NUMERO,
-    ALMENO_UN_SIMBOLO,
-    senzaEmail(email),
+    ...requisitiConsigliati(email),
     {
       testo: 'Non è fra le password più usate',
       stato: (

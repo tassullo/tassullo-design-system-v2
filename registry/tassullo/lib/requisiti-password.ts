@@ -4,10 +4,9 @@
  * controllo all'invio, che così non si contraddicono.
  *
  * Nasce dalle scene di «Schermate d'accesso» e da `CampiPassword` di Studio.
- * NIST SP 800-63B e OWASP ASVS sconsigliano le regole di composizione
- * (maiuscole, cifre, simboli) e puntano sulla lunghezza e sul confronto con le
- * password violate: le regole ci sono tutte, sceglie l'app, ma devono essere
- * quelle del suo server. `docs/DECISIONI.md` §121.
+ * L'elenco consigliato è quello completo, scelto da Francesco contro la sola
+ * lunghezza (che è ciò che raccomanda NIST SP 800-63B). Un'app può comporne un
+ * altro, ma le regole devono essere quelle del suo server. `docs/DECISIONI.md` §121.
  */
 
 /** `da-fare` non è un errore: è ciò che manca ancora mentre si scrive. */
@@ -57,6 +56,21 @@ export function senzaEmail(email: string): RequisitoPassword {
     testo: "Non contiene il tuo indirizzo email",
     prova: (p) => !pezzi.some((pezzo) => p.toLowerCase().includes(pezzo)),
   }
+}
+
+/**
+ * L'elenco consigliato: lunghezza, maiuscole e minuscole, un numero, un
+ * carattere speciale, niente pezzi dell'indirizzo email. Senza `email` l'ultima
+ * regola non c'è: per esempio quando si arriva da un link.
+ */
+export function requisitiConsigliati(email = "", minimo = 12): RequisitoPassword[] {
+  return [
+    lunghezzaMinima(minimo),
+    MAIUSCOLE_E_MINUSCOLE,
+    ALMENO_UN_NUMERO,
+    ALMENO_UN_SIMBOLO,
+    ...(email ? [senzaEmail(email)] : []),
+  ]
 }
 
 export function statoRequisito(requisito: RequisitoPassword, password: string): StatoRequisito {

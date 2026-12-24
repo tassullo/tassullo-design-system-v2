@@ -123,14 +123,14 @@
       "name": "requisiti-password",
       "type": "registry:lib",
       "title": "Requisiti della password",
-      "description": "Le regole di una password nuova in un posto solo: lunghezzaMinima(n), maiuscole e minuscole, un numero, un simbolo, senzaEmail(email), o una propria. Da lì l'elenco a video, gli errori all'invio (erroriNuovaPassword) e la robustezza (robustezzaPassword).",
+      "description": "Le regole di una password nuova in un posto solo: l'elenco consigliato (requisitiConsigliati), o le singole regole: lunghezzaMinima(n), maiuscole e minuscole, un numero, un simbolo, senzaEmail(email), o una propria. Da lì l'elenco a video, gli errori all'invio (erroriNuovaPassword) e la robustezza (robustezzaPassword).",
       "files": [
         {
           "path": "registry/tassullo/lib/requisiti-password.ts",
           "type": "registry:lib"
         }
       ],
-      "docs": "  const requisiti = [lunghezzaMinima(12), senzaEmail(email)]\n  const errori = erroriNuovaPassword(password, ripeti, requisiti)\n\nUna regola propria è `{ testo, prova }`; una che decide il server è\n`{ testo, stato }`, con stato da-fare, in-corso, fatto o fallito: per esempio il\nconfronto con le password violate. Le regole devono essere quelle del server,\nche resta l'autorità."
+      "docs": "  const requisiti = requisitiConsigliati(email)\n  const errori = erroriNuovaPassword(password, ripeti, requisiti)\n\nUna regola propria è `{ testo, prova }`; una che decide il server è\n`{ testo, stato }`, con stato da-fare, in-corso, fatto o fallito: per esempio il\nconfronto con le password violate. Le regole devono essere quelle del server,\nche resta l'autorità."
     },
     {
       "name": "supporto",
@@ -2175,7 +2175,7 @@
         "@tassullo/spinner",
         "@tassullo/tema"
       ],
-      "docs": "  import { erroriNuovaPassword, lunghezzaMinima, senzaEmail } from '@/lib/requisiti-password'\n\n  const requisiti = [lunghezzaMinima(12), senzaEmail(email)]\n\n  <FieldGroup>\n    <NuovaPassword\n      password={password}\n      onPassword={setPassword}\n      ripeti={ripeti}\n      onRipeti={setRipeti}\n      requisiti={requisiti}\n      {...errori}\n    />\n  </FieldGroup>\n\n  // all'invio\n  const errori = erroriNuovaPassword(password, ripeti, requisiti)\n\nI requisiti sono quelli del server. `robustezza={false}` toglie la barra."
+      "docs": "  import { erroriNuovaPassword, requisitiConsigliati } from '@/lib/requisiti-password'\n\n  const requisiti = requisitiConsigliati(email)\n\n  <FieldGroup>\n    <NuovaPassword\n      password={password}\n      onPassword={setPassword}\n      ripeti={ripeti}\n      onRipeti={setRipeti}\n      requisiti={requisiti}\n      {...errori}\n    />\n  </FieldGroup>\n\n  // all'invio\n  const errori = erroriNuovaPassword(password, ripeti, requisiti)\n\nI requisiti sono quelli del server, che deve applicarli anche lui. `robustezza={false}` toglie la barra."
     },
     {
       "name": "tassullo-pagina-lista",
