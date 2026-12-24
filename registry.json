@@ -123,7 +123,7 @@
       "registryDependencies": [
         "@tassullo/toni"
       ],
-      "docs": "  import { STATO_VISIBILE, statoVisibile, TIPO_RICHIESTA, formattaDataOra } from '@/lib/supporto'\n  import { TONO } from '@/lib/toni'\n\n  const s = STATO_VISIBILE[statoVisibile(richiesta)]\n  <Badge className={TONO[s.tono]}>{s.testo}</Badge>\n\nI valori e i nomi dei campi sono quelli del contratto del server del supporto\n(errore, richiesta, domanda; ricevuta, aperta, in_lavorazione, chiusa): il tipo\n«Proposta» ha per valore `richiesta`. Il tipo `Richiesta` porta i soli campi che\nle pagine modello leggono; un'app che ne riceve altri lo estende nel suo codice.\n\nUna richiesta chiusa dice com'è finita se il server manda `chiusura`\n(`risolta` o `non_si_fara`): «Risolta» o «Non si farà». Senza, resta «Chiusa».\n\n`DatiRichiesta` è ciò che consegna il dialogo `tassullo-richiesta-supporto`.\n\n`RichiestaAmministratore`, `invioFallito`, `StatoCollegamento` e\n`VARIABILI_COLLEGAMENTO` servono alla pagina dell'amministratore\n(`tassullo-pagina-supporto-admin`); `formattaData` scrive la sola data."
+      "docs": "  import { STATO_VISIBILE, statoVisibile, TIPO_RICHIESTA, formattaDataOra } from '@/lib/supporto'\n  import { TONO } from '@/lib/toni'\n\n  const s = STATO_VISIBILE[statoVisibile(richiesta)]\n  <Badge className={TONO[s.tono]}>{s.testo}</Badge>\n\nI valori e i nomi dei campi sono quelli del contratto del server del supporto\n(errore, richiesta, domanda; ricevuta, aperta, in_lavorazione, chiusa): il tipo\n«Proposta» ha per valore `richiesta`. Il tipo `Richiesta` porta i soli campi che\nle pagine modello leggono; un'app che ne riceve altri lo estende nel suo codice.\n\nUna richiesta chiusa dice com'è finita se il server manda `chiusura`\n(`risolta` o `non_si_fara`): «Risolta» o «Non si farà». Senza, resta «Chiusa».\n\n`DatiRichiesta` è ciò che consegna il dialogo `tassullo-richiesta-supporto`.\n\n`RichiestaAmministratore`, `invioFallito`, `StatoCollegamento` e\n`VARIABILI_COLLEGAMENTO` servono all'elenco dell'amministratore\n(`tassullo-pagina-supporto`); `formattaData` scrive la sola data."
     },
     {
       "name": "tassullo-controllo",
@@ -2203,7 +2203,7 @@
       "name": "tassullo-pagina-supporto",
       "type": "registry:block",
       "title": "Pagina del supporto",
-      "description": "L'elenco delle richieste di supporto: fascia «Supporto» con «Apri una richiesta» e «Aggiorna», tabella a scorrimento infinito con Titolo (collegamento, colonna elastica), Tipo, Data, Stato e Risposte con «n nuove», filtri per stato e tipo; sotto 1024px una scheda per richiesta. Pagina d'esempio: mostra come si compongono i blocchi. Si legge con npx shadcn view o dall'MCP e si ricompone nell'app; non si installa e non si importa.",
+      "description": "L'elenco delle richieste di supporto, una pagina sola per tutti: fascia «Supporto» con «Apri una richiesta» e «Aggiorna», tabella a scorrimento infinito con Titolo (collegamento, colonna elastica), Tipo, Data, Stato e Risposte con «n nuove», filtri per stato e tipo; sotto 1024px una scheda per richiesta. All'amministratore le richieste di tutti con Utente, Issue e Invio a GitHub («Riprova invio» nella riga) e in cima l'avviso fisso sul collegamento con GitHub. Pagina d'esempio: mostra come si compongono i blocchi. Si legge con npx shadcn view o dall'MCP e si ricompone nell'app; non si installa e non si importa.",
       "dependencies": [
         "cn",
         "@base-ui/react",
@@ -2231,15 +2231,17 @@
         "@tassullo/badge",
         "@tassullo/button",
         "@tassullo/card",
+        "@tassullo/alert",
+        "@tassullo/spinner",
         "@tassullo/tema"
       ],
-      "docs": "Pagina d'esempio, non un componente da importare: mostra come\n`tassullo-page-header`, `tassullo-data-table` coi filtri, `tassullo-empty-state`,\n`tassullo-error-state` e `tassullo-page-skeleton` stanno insieme nell'elenco delle\nrichieste di supporto. Il codice intero si legge con `npx shadcn@latest view\n@tassullo/tassullo-pagina-supporto` o dall'MCP; nell'app la pagina si riscrive\nnella cartella delle pagine, e si installano per nome i blocchi che usa.\n\nNon legge i dati e non conosce il router: riceve `richieste`, `stato`,\n`onApriRichiesta`, `onAggiorna` e `collegamento(richiesta)`, l'elemento che rende\nil titolo come collegamento alla scheda (il `Link` del router). Il conto delle\nrisposte da leggere, sommato su tutte le richieste, va nel `badge` della voce\n«Supporto» di `tassullo-app-shell`."
+      "docs": "Pagina d'esempio, non un componente da importare: mostra come\n`tassullo-page-header`, `tassullo-data-table` coi filtri, `tassullo-empty-state`,\n`tassullo-error-state` e `tassullo-page-skeleton` stanno insieme nell'elenco delle\nrichieste di supporto. Il codice intero si legge con `npx shadcn@latest view\n@tassullo/tassullo-pagina-supporto` o dall'MCP; nell'app la pagina si riscrive\nnella cartella delle pagine, e si installano per nome i blocchi che usa.\n\nNon legge i dati e non conosce il router: riceve `richieste`, `stato`,\n`onApriRichiesta`, `onAggiorna` e `collegamento(richiesta)`, l'elemento che rende\nil titolo come collegamento alla scheda (il `Link` del router). Il conto delle\nrisposte da leggere, sommato su tutte le richieste, va nel `badge` della voce\n«Supporto» di `tassullo-app-shell`.\n\nCon `amministratore` è l'elenco di chi gestisce: riceve anche\n`collegamentoGitHub` (`StatoCollegamento`) o `erroreCollegamento`,\n`onRiprovaInvio(richiesta)` e `invioInCorso`. Sostituisce la pagina\n`tassullo-pagina-supporto-admin`, che non c'è più."
     },
     {
       "name": "tassullo-pagina-supporto-richiesta",
       "type": "registry:block",
       "title": "Pagina di una richiesta di supporto",
-      "description": "La scheda di una richiesta di supporto a tutta larghezza: stato, tipo, data e testo, gli screenshot in una galleria, le risposte in un filo; per l'amministratore una colonna a destra coi dettagli tecnici inviati (pagina, versioni, browser, chiamate non riuscite). Pagina d'esempio: mostra come si compongono i blocchi. Si legge con npx shadcn view o dall'MCP e si ricompone nell'app; non si installa e non si importa.",
+      "description": "La scheda di una richiesta di supporto a tutta larghezza: stato, tipo, data e testo, gli screenshot in una galleria, le risposte in un filo; l'amministratore risponde, corregge, chiude e riapre, legge le note interne e ha una colonna a destra coi dettagli tecnici inviati (pagina, versioni, browser, chiamate non riuscite). Pagina d'esempio: mostra come si compongono i blocchi. Si legge con npx shadcn view o dall'MCP e si ricompone nell'app; non si installa e non si importa.",
       "dependencies": [
         "cn",
         "lucide-react"
@@ -2265,45 +2267,13 @@
         "@tassullo/button",
         "@tassullo/card",
         "@tassullo/collapsible",
-        "@tassullo/tema"
-      ],
-      "docs": "Pagina d'esempio, non un componente da importare: mostra come `card`,\n`tassullo-galleria-immagini`, `tassullo-filo-messaggi` e `tassullo-page-header`\nstanno insieme nella scheda di una richiesta di supporto. Il codice intero si legge\ncon `npx shadcn@latest view @tassullo/tassullo-pagina-supporto-richiesta` o\ndall'MCP; nell'app la pagina si riscrive nella cartella delle pagine.\n\nRiceve `richiesta`, `stato` (anche `non-trovata`, che non dice se la richiesta\nesiste), `percorsoLista`, `onAggiorna`, `caricaScreenshot(screenshot, segnale)` per\ngli screenshot autenticati e `amministratore`, che mostra i dettagli tecnici: a\ndestra quando l'area del contenuto è larga almeno 896px, sotto altrimenti. Segnare\nlette le risposte nuove resta all'app."
-    },
-    {
-      "name": "tassullo-pagina-supporto-admin",
-      "type": "registry:block",
-      "title": "Pagina del supporto, amministrazione",
-      "description": "La vista dell'amministratore sul canale di supporto: avvisi sul collegamento con GitHub (non configurato, token in scadenza, token scaduto), card del collegamento in coppie termine–valore, tabella di tutte le richieste con Titolo, Tipo, Data, Utente, Stato (anche «Invio fallito»), Issue e Invio a GitHub con «Riprova invio» nella riga, filtri per stato e tipo. Pagina d'esempio: mostra come si compongono i blocchi. Si legge con npx shadcn view o dall'MCP e si ricompone nell'app; non si installa e non si importa.",
-      "dependencies": [
-        "cn",
-        "@base-ui/react",
-        "lucide-react"
-      ],
-      "files": [
-        {
-          "path": "registry/tassullo/pages/pagina-supporto-admin.tsx",
-          "type": "registry:component",
-          "target": "components/pages/pagina-supporto-admin.tsx"
-        }
-      ],
-      "registryDependencies": [
-        "@tassullo/tassullo-data-table",
-        "@tassullo/tassullo-data-table-filtro-reset",
-        "@tassullo/tassullo-data-table-filtro-sfaccettato",
-        "@tassullo/tassullo-error-state",
-        "@tassullo/tassullo-page-header",
-        "@tassullo/tassullo-page-skeleton",
-        "@tassullo/supporto",
-        "@tassullo/numeri",
-        "@tassullo/toni",
         "@tassullo/alert",
-        "@tassullo/badge",
-        "@tassullo/button",
-        "@tassullo/card",
+        "@tassullo/field",
         "@tassullo/spinner",
+        "@tassullo/textarea",
         "@tassullo/tema"
       ],
-      "docs": "Pagina d'esempio, non un componente da importare: mostra come `alert`, `card`,\n`tassullo-page-header` e `tassullo-data-table` coi filtri stanno insieme nella\nvista dell'amministratore sul canale di supporto. Il codice intero si legge con\n`npx shadcn@latest view @tassullo/tassullo-pagina-supporto-admin` o dall'MCP;\nnell'app la pagina si riscrive nella cartella delle pagine, e si installano per\nnome i blocchi che usa.\n\nNon legge i dati e non conosce il router: riceve `richieste`\n(`RichiestaAmministratore` di `supporto`), `collegamentoGitHub`\n(`StatoCollegamento`), i due stati di caricamento con i loro errori,\n`onRiprovaInvio(richiesta)` e `invioInCorso`, `onAggiorna` e\n`collegamento(richiesta)`, l'elemento che rende il titolo come collegamento alla\nscheda. È una schermata tecnica: l'errore dell'invio si mostra così come arriva."
+      "docs": "Pagina d'esempio, non un componente da importare: mostra come `card`,\n`tassullo-galleria-immagini`, `tassullo-filo-messaggi` e `tassullo-page-header`\nstanno insieme nella scheda di una richiesta di supporto. Il codice intero si legge\ncon `npx shadcn@latest view @tassullo/tassullo-pagina-supporto-richiesta` o\ndall'MCP; nell'app la pagina si riscrive nella cartella delle pagine.\n\nRiceve `richiesta`, `stato` (anche `non-trovata`, che non dice se la richiesta\nesiste), `percorsoLista`, `onAggiorna`, `caricaScreenshot(screenshot, segnale)` per\ngli screenshot autenticati e `amministratore`, che mostra i dettagli tecnici: a\ndestra quando l'area del contenuto è larga almeno 896px, sotto altrimenti. Segnare\nlette le risposte nuove resta all'app.\n\nCon `amministratore` si aggiungono `onRispondi(testo, chiudi)`,\n`onModificaRisposta(risposta, testo)` e `onCambiaStato(azione)`: le prime due\nrestituiscono una promessa, e se fallisce il testo resta nel campo con la frase\ndell'errore. Le note interne arrivano in `richiesta.note`, che il server manda\nsolo all'amministratore."
     },
     {
       "name": "stepper",

@@ -16125,3 +16125,20 @@ Francesco ha scelto la «variante A» per le note interne. Ragionamento in `docs
 
 - #262, parte 2: le pagine d'esempio.
 - Poi la versione nuova, e una sessione per ogni app.
+
+## 2026-12-24 — Lotto 3, #262 parte 2: Supporto a pagina unica
+
+Ragionamento in `docs/DECISIONI.md` §118. Scritta in un worktree a parte mentre il gate della parte 1 girava sui file di `registry/`.
+
+- `pages/pagina-supporto.tsx`: `amministratore`, con le colonne Utente, Issue e Invio a GitHub, «Riprova invio» e l'avviso sul collegamento.
+- `pages/pagina-supporto-richiesta.tsx`: `onRispondi`, `onModificaRisposta`, `onCambiaStato`; note interne nel filo; chi ha risposto solo all'amministratore.
+- Tolta `pages/pagina-supporto-admin.tsx`, con le scene e la voce del registry. Le sue scene sono passate a `Pagine/Supporto`.
+- Sulle schede del telefono «Riprova invio» c'è anche per l'amministratore: in Anagrafe manca.
+
+**Test.** `check:statici` e build verdi; `test:a11y` 762 scene, 3048 scansioni, 0 violazioni; `test:webkit` 56 su 56.
+
+**Nota per le app.** Sono pagine d'esempio: si leggono con `npx shadcn view` e si ricompongono. Anagrafe ha già la pagina unica: le resta da mettere le note nel filo. Studio può partire da qui.
+
+#### Aperti
+
+- Unire il lotto 3 e pubblicare la versione nuova, poi una sessione per ogni app.

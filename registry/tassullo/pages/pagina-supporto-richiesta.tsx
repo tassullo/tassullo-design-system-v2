@@ -11,14 +11,27 @@
  * Qui non legge i dati: riceve la scheda, lo stato e la funzione che carica
  * gli screenshot (autenticati) per `tassullo-galleria-immagini`. Segnare
  * lette le risposte nuove resta all'app.
+ *
+ * Proposta #262, 24 dicembre 2026: l'amministratore risponde da qui, corregge
+ * le risposte, chiude e riapre, e legge le note interne nello stesso filo.
+ * Ricavato da `SupportoRichiesta.tsx` di Anagrafe al commit `6549a173`
+ * (`docs/DECISIONI.md` §117 e §118).
  */
-import { Fragment, type ReactNode } from "react"
-import { ChevronRightIcon, RefreshCwIcon, SearchXIcon } from "lucide-react"
+import { Fragment, useId, useState, type ReactNode } from "react"
+import {
+  BanIcon,
+  ChevronRightIcon,
+  CircleAlertIcon,
+  CircleCheckIcon,
+  RefreshCwIcon,
+  RotateCcwIcon,
+  SearchXIcon,
+} from "lucide-react"
 
 import { cn } from "cn"
 import { EmptyState } from "@/registry/tassullo/blocks/empty-state"
 import { ErrorState } from "@/registry/tassullo/blocks/error-state"
-import { FiloMessaggi } from "@/registry/tassullo/blocks/filo-messaggi"
+import { FiloMessaggi, type MessaggioFilo } from "@/registry/tassullo/blocks/filo-messaggi"
 import {
   GalleriaImmagini,
   type CaricaImmagine,
@@ -29,16 +42,23 @@ import { PageSkeleton } from "@/registry/tassullo/blocks/page-skeleton"
 import { intero } from "@/registry/tassullo/lib/numeri"
 import {
   formattaDataOra,
-  STATO_RICHIESTA,
+  STATO_VISIBILE,
+  statoVisibile,
   TIPO_RICHIESTA,
   type DettagliTecnici,
+  type ChiusuraRichiesta,
   type RichiestaScheda,
+  type Risposta,
 } from "@/registry/tassullo/lib/supporto"
 import { TONO } from "@/registry/tassullo/lib/toni"
+import { Alert, AlertDescription } from "@/registry/tassullo/ui/alert"
 import { Badge } from "@/registry/tassullo/ui/badge"
 import { Button } from "@/registry/tassullo/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/registry/tassullo/ui/card"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/registry/tassullo/ui/collapsible"
+import { Field, FieldDescription, FieldLabel } from "@/registry/tassullo/ui/field"
+import { Spinner } from "@/registry/tassullo/ui/spinner"
+import { Textarea } from "@/registry/tassullo/ui/textarea"
 
 export type PaginaSupportoRichiestaProps = {
   /** La scheda. Conta solo con `stato` a `pronto`. */
@@ -59,8 +79,22 @@ export type PaginaSupportoRichiestaProps = {
   aggiornamentoInCorso?: boolean
   /** Carica uno screenshot: un URL o un `Blob`. Vedi `tassullo-galleria-immagini`. */
   caricaScreenshot: CaricaImmagine<ImmagineGalleria>
-  /** Mostra la colonna dei dettagli tecnici. Solo per l'amministratore. */
+  /**
+   * La scheda di chi gestisce: i dettagli tecnici, chi ha risposto e le note
+   * interne. Le azioni che seguono valgono solo qui.
+   */
   amministratore?: boolean
+  /**
+   * Pubblica una risposta, e con `chiudi` chiude anche la richiesta come
+   * risolta. Se fallisce il testo resta nel campo, con la frase dell'errore.
+   */
+  onRispondi?: (testo: string, chiudi: boolean) => Promise<unknown>
+  /** Salva una risposta corretta. Assente, le risposte non si correggono. */
+  onModificaRisposta?: (risposta: Risposta, testo: string) => Promise<unknown>
+  /** Chiude la richiesta, come risolta o perché non si farà, o la riapre. */
+  onCambiaStato?: (azione: ChiusuraRichiesta | "riapri") => void
+  /** Mentre lo stato cambia, le sue azioni sono spente. */
+  cambioStatoInCorso?: boolean
   className?: string
 }
 
@@ -151,6 +185,82 @@ function DettagliInviati({ dati }: { dati: DettagliTecnici }) {
   )
 }
 
+/** Il campo per rispondere, sotto le risposte: solo per l'amministratore. */
+function Rispondi({
+  chiusa,
+  inAttesa,
+  onRispondi,
+}: {
+  chiusa: boolean
+  inAttesa: boolean
+  onRispondi: NonNullable<PaginaSupportoRichiestaProps["onRispondi"]>
+}) {
+  const id = useId()
+  const [testo, setTesto] = useState("")
+  const [inCorso, setInCorso] = useState<"rispondi" | "chiudi" | null>(null)
+  const [errore, setErrore] = useState<string | null>(null)
+  const spento = inAttesa || inCorso !== null
+
+  async function invia(chiudi: boolean) {
+    setInCorso(chiudi ? "chiudi" : "rispondi")
+    setErrore(null)
+    try {
+      await onRispondi(testo.trim(), chiudi)
+      setTesto("")
+    } catch (e) {
+      setErrore(e instanceof Error && e.message ? e.message : "La risposta non è stata pubblicata.")
+    } finally {
+      setInCorso(null)
+    }
+  }
+
+  return (
+    <Field>
+      <FieldLabel htmlFor={id}>Rispondi all'utente</FieldLabel>
+      <Textarea
+        id={id}
+        value={testo}
+        onChange={(evento) => setTesto(evento.target.value)}
+        rows={4}
+        disabled={spento}
+        className="max-h-96"
+      />
+      <FieldDescription>
+        {inAttesa
+          ? "Si risponde quando la richiesta è arrivata a GitHub."
+          : "L'utente la legge in questa scheda. Su GitHub diventa un commento firmato col tuo nome."}
+      </FieldDescription>
+      {errore ? (
+        <Alert variant="destructive">
+          <CircleAlertIcon />
+          <AlertDescription>{errore}</AlertDescription>
+        </Alert>
+      ) : null}
+      <div className="flex flex-wrap gap-2">
+        <Button type="button" disabled={spento || !testo.trim()} onClick={() => void invia(false)}>
+          {inCorso === "rispondi" ? <Spinner data-icon="inline-start" /> : null}
+          Rispondi
+        </Button>
+        {chiusa ? null : (
+          <Button
+            type="button"
+            variant="outline"
+            disabled={spento || !testo.trim()}
+            onClick={() => void invia(true)}
+          >
+            {inCorso === "chiudi" ? (
+              <Spinner data-icon="inline-start" />
+            ) : (
+              <CircleCheckIcon data-icon="inline-start" />
+            )}
+            Rispondi e chiudi
+          </Button>
+        )}
+      </div>
+    </Field>
+  )
+}
+
 export function PaginaSupportoRichiesta({
   richiesta,
   stato = "pronto",
@@ -161,20 +271,12 @@ export function PaginaSupportoRichiesta({
   aggiornamentoInCorso = false,
   caricaScreenshot,
   amministratore = false,
+  onRispondi,
+  onModificaRisposta,
+  onCambiaStato,
+  cambioStatoInCorso = false,
   className,
 }: PaginaSupportoRichiestaProps) {
-  const azioni: AzionePagina[] = onAggiorna
-    ? [
-        {
-          titolo: "Aggiorna",
-          icona: RefreshCwIcon,
-          ruolo: "secondaria",
-          onClick: onAggiorna,
-          disabilitata: aggiornamentoInCorso,
-        },
-      ]
-    : []
-
   if (stato !== "pronto" || !richiesta) {
     return (
       <div data-slot="pagina-supporto-richiesta" className={cn("flex flex-col gap-4", className)}>
@@ -195,10 +297,59 @@ export function PaginaSupportoRichiesta({
     )
   }
 
-  const s = STATO_RICHIESTA[richiesta.stato]
+  const s = STATO_VISIBILE[statoVisibile(richiesta)]
   const t = TIPO_RICHIESTA[richiesta.tipo]
   const screenshot = richiesta.screenshot.map((x) => ({ id: x.id, nome: x.nome ?? undefined }))
   const tolti = richiesta.screenshot_tolti ?? 0
+  const chiusa = richiesta.stato === "chiusa"
+  // Finché è «ricevuta» non è arrivata a GitHub: non si risponde e non si chiude.
+  const inAttesa = richiesta.stato === "ricevuta"
+
+  const azioneStato = (
+    titolo: string,
+    icona: AzionePagina["icona"],
+    azione: ChiusuraRichiesta | "riapri",
+  ): AzionePagina => ({
+    titolo,
+    icona,
+    ruolo: "secondaria",
+    disabilitata: cambioStatoInCorso,
+    onClick: () => onCambiaStato?.(azione),
+  })
+  const azioni: AzionePagina[] = [
+    ...(!amministratore || !onCambiaStato || inAttesa
+      ? []
+      : chiusa
+        ? [azioneStato("Riapri", RotateCcwIcon, "riapri")]
+        : [
+            azioneStato("Chiudi come risolta", CircleCheckIcon, "risolta"),
+            azioneStato("Chiudi: non si farà", BanIcon, "non_si_fara"),
+          ]),
+    ...(onAggiorna
+      ? [
+          {
+            titolo: "Aggiorna",
+            icona: RefreshCwIcon,
+            ruolo: "secondaria" as const,
+            onClick: onAggiorna,
+            disabilitata: aggiornamentoInCorso,
+          },
+        ]
+      : []),
+  ]
+
+  // A chi ha scritto la richiesta non si dice chi ha risposto.
+  const messaggio = (r: Risposta): MessaggioFilo => ({
+    id: r.id,
+    autore: amministratore ? r.autore : undefined,
+    testo: r.testo,
+    data: r.creato_il,
+  })
+  const note = amministratore ? (richiesta.note ?? []) : []
+  const messaggi = [
+    ...richiesta.risposte.map(messaggio),
+    ...note.map((n) => ({ ...messaggio(n), interna: true })),
+  ]
 
   return (
     <div data-slot="pagina-supporto-richiesta" className={cn("flex flex-col gap-4", className)}>
@@ -258,18 +409,28 @@ export function PaginaSupportoRichiesta({
 
             <Card>
               <CardHeader>
-                <CardTitle>Risposte</CardTitle>
+                <CardTitle>{note.length ? "Risposte e note" : "Risposte"}</CardTitle>
               </CardHeader>
-              <CardContent>
+              <CardContent className="flex flex-col gap-4">
                 <FiloMessaggi
-                  messaggi={richiesta.risposte.map((r) => ({
-                    id: r.id,
-                    autore: r.autore,
-                    testo: r.testo,
-                    data: r.creato_il,
-                  }))}
-                  vuoto="Nessuna risposta ancora. Quando ti rispondiamo, la risposta compare qui."
+                  messaggi={messaggi}
+                  vuoto={
+                    amministratore
+                      ? "Nessuna risposta ancora."
+                      : "Nessuna risposta ancora. Quando ti rispondiamo, la risposta compare qui."
+                  }
+                  onModifica={
+                    amministratore && onModificaRisposta
+                      ? (m, testo) => {
+                          const risposta = richiesta.risposte.find((r) => r.id === m.id)
+                          return risposta ? onModificaRisposta(risposta, testo) : undefined
+                        }
+                      : undefined
+                  }
                 />
+                {amministratore && onRispondi ? (
+                  <Rispondi chiusa={chiusa} inAttesa={inAttesa} onRispondi={onRispondi} />
+                ) : null}
               </CardContent>
             </Card>
           </div>
