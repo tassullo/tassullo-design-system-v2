@@ -4641,3 +4641,15 @@ Ogni causa è stata cercata nel codice prima di correggere; le cinque prove nuov
 **Come decide.** Misura la fascia, i bottoni e il percorso, al quale lascia la larghezza che gli serve fino a metà dello spazio. Sotto `@md` (448px) tutte nel menu, come prima. Ogni bottone resta nel DOM, `invisible` e fuori dal flusso quando la sua azione è nel menu: si misura sempre, e non si annuncia due volte. Porta `transition-none`: il bottone anima anche `visibility`, e resterebbe in vista sopra gli altri per la durata dell'animazione.
 
 **Cambio di serie.** Fra 448 e 672px di fascia, dove prima era tutto nel menu, ora si vedono i bottoni che ci stanno. Nessuna prop nuova.
+
+## 113. `tassullo-calendario`: il titolo prima dell'ora, nel mese stretto e in agenda (#273, Francesco, 2026-12-24)
+
+**Il difetto.** In densità touch, in una colonna del mese da circa 95px, pallino, avatar e ora prendevano tutto il chip: titolo largo zero. In agenda, a 375px, la colonna dell'ora (`w-40`, 240px in touch) lasciava al titolo due o tre lettere.
+
+**Il mese.** Fra «via la sola ora» (A) e «solo il titolo» (B), scelta la B: con la A, dove c'è un avatar del titolo resta una lettera. Il colore resta nel fondo del chip, l'ora nel suo nome e al passaggio del mouse. Decide la larghezza del **chip** (`@[8rem]`, la soglia che il motore usa già per l'ora nella settimana), non della colonna: una barra di più giorni tiene pallino e ora.
+
+**L'agenda.** Fra l'ora sopra il titolo (A), la colonna dell'ora stretta (B) e il titolo con l'ora sotto (C), scelta la C: il titolo si legge per primo e ha quasi tutta la riga, che passa da 33 a 53px, sopra i 48 della densità touch. Sopra i 512px di larghezza dell'agenda (`@lg`) resta l'ora in colonna. Il contenitore `@container/agenda` sta sulla radice della vista.
+
+**Dove.** Il mese nel chip del blocco; l'agenda nel motore adottato da ReUI, cambiando le sole stringhe di classi.
+
+**Cambio di serie.** Vale anche in densità normale: un chip sotto i 128px di contenuto mostra il solo titolo, e un'agenda sotto i 512px va su due righe.

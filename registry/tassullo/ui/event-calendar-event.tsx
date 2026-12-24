@@ -311,7 +311,7 @@ function EventCalendarEvent<TData = unknown>({
   // Agenda default row: time column, color-dot badge, plain title
   const agendaDefaultContent = (
     <>
-      <span className="text-muted-foreground w-40 shrink-0 truncate tabular-nums">
+      <span className="text-muted-foreground order-last w-full shrink-0 truncate ps-5 tabular-nums @lg/agenda:order-none @lg/agenda:w-40 @lg/agenda:ps-0">
         {agendaTimeText}
       </span>
       <span
@@ -319,7 +319,7 @@ function EventCalendarEvent<TData = unknown>({
         data-slot="event-calendar-agenda-dot"
         className="size-2 shrink-0 rounded-full bg-(--ec-event-color)"
       />
-      <span className="truncate text-sm">{event.title}</span>
+      <span className="flex-1 truncate text-sm font-medium @lg/agenda:flex-initial @lg/agenda:font-normal">{event.title}</span>
       {occurrence.isRecurring && (
         <RepeatIcon
           className="text-muted-foreground size-2.5 shrink-0"
@@ -509,7 +509,7 @@ function EventCalendarEvent<TData = unknown>({
       view === "agenda"
         ? // plain list row: color lives in the dot badge, not a tinted pill;
           // hover AND selection surfaces are owned by the agenda row wrapper
-          "gap-3 rounded-md text-sm"
+          "flex-wrap gap-x-3 rounded-md text-sm @lg/agenda:flex-nowrap"
         : cn(
             // @container removes intrinsic sizing; only grid chips are containers
             // py-1: room above/below inline badges (attendee pill etc.)

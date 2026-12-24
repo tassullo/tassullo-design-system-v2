@@ -16032,4 +16032,20 @@ Francesco ha guardato tre varianti affiancate e ha scelto la C, poi la regola su
 
 #### Aperti
 
-- Lotto 2: #273, #141, #140 (blocco nuovo, vuole la conferma di Francesco).
+- Lotto 2: #273 (voce qui sotto), #141, #140 (blocco nuovo, vuole la conferma di Francesco).
+
+## 2026-12-24 — Lotto 2, #273: nel calendario il titolo prima dell'ora
+
+Due scelte di Francesco su varianti affiancate: mese «Variante B» (solo il titolo nelle colonne strette), agenda «Variante C» (il titolo, e sotto l'ora). Ragionamento in `docs/DECISIONI.md` §113.
+
+- `blocks/calendario.tsx`: nel mese pallino, avatar e ora compaiono da `@[8rem]` di chip.
+- `ui/event-calendar-event.tsx` e `ui/event-calendar-agenda-view.tsx`: sole classi; agenda su due righe sotto `@lg/agenda`.
+- Scene «Colonne strette» e «Agenda sul telefono», più una prova che misura le due viste strette e larghe.
+
+**Test.** La prova è rossa sul codice di prima (titolo largo 0) e verde su quello nuovo, in Chromium e in WebKit. `check:statici` e build verdi; `test:a11y` 744 scene, 2976 scansioni, 0 violazioni; `test:webkit` 56 su 56.
+
+**Nota per le app.** Da reinstallare `tassullo-calendario` e `calendario-motore`, `calendario-agenda`, che porta con sé. Non rompe, nessuna prop nuova. Ripiego da togliere in Officina: la densità normale attorno al calendario e i selettori che nascondono l'ora.
+
+#### Aperti
+
+- Lotto 2: #141, #140 (blocco nuovo, vuole la conferma di Francesco).
