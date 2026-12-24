@@ -236,7 +236,6 @@ export function FileUpload({
         <Button
           type="button"
           variant="outline"
-          size="sm"
           onClick={open}
           disabled={spento}
           data-drag-active={isDragActive}
@@ -284,7 +283,6 @@ export function FileUpload({
         <Button
           type="button"
           variant="outline"
-          size="sm"
           onClick={open}
           disabled={spento}
         >
@@ -402,7 +400,7 @@ export function FileUploadList({
           {onRimuovi ? (
             <Button
               variant="ghost"
-              size="icon-sm"
+              size="icon"
               onClick={() => onRimuovi(riga.id)}
               aria-label={`Rimuovi ${riga.nome}`}
             >
@@ -489,7 +487,7 @@ function Miniatura({
           <Button
             type="button"
             variant="ghost"
-            size="icon-sm"
+            size="icon"
             onClick={() => onRimuovi(voce.id)}
             aria-label={`Togli ${voce.nome}`}
           >
@@ -629,7 +627,7 @@ function RigaConImmagine({ voce, onRimuovi }: PropsVoce) {
         <Button
           type="button"
           variant="ghost"
-          size="icon-sm"
+          size="icon"
           className="shrink-0"
           onClick={() => onRimuovi(voce.id)}
           aria-label={`Togli ${voce.nome}`}

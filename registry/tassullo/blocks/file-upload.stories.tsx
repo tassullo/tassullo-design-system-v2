@@ -332,7 +332,7 @@ function DemoSostituisci() {
           <ItemDescription>{kb(allegato.dimensione)} · PDF</ItemDescription>
         </ItemContent>
         <ItemActions className="flex-wrap">
-          <Button variant="outline" size="sm">
+          <Button variant="outline">
             <DownloadIcon data-icon="inline-start" />
             Scarica
           </Button>
@@ -354,7 +354,7 @@ function DemoSostituisci() {
               )
             }}
           />
-          <Button variant="destructive" size="sm">
+          <Button variant="destructive">
             <Trash2Icon data-icon="inline-start" />
             Rimuovi
           </Button>

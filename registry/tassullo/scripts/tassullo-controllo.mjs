@@ -188,6 +188,17 @@ function tagViolati(testo, estensione) {
 // Il motivo è testo: la chiusura di un commento subito dopo i due punti non conta.
 const ECCEZIONE = /tassullo-controllo:\s*(?!\*\/)(\S.{2,})/;
 
+/**
+ * Il testo senza i numeri di issue e di errore scritti nei commenti: `#4008` ha
+ * la forma di un colore, ma in un commento è un riferimento. Si tolgono solo i
+ * `#` seguiti da sole cifre, e le righe restano al loro posto.
+ */
+function senzaRiferimenti(testo) {
+  return testo.replace(/(?<![\w"'`/*])\/\*[\s\S]*?\*\/|(?<=^|\s)\/\/.*$/gm, (commento) =>
+    commento.replace(/#\d+(?![\w-])/g, "")
+  );
+}
+
 /** Le violazioni di una riga, tolte quelle che portano un'eccezione motivata. */
 function regoleViolate(riga, precedente, estensione) {
   // L'eccezione vale sulla riga che la porta, o sulla riga dopo un commento che sta da solo.
@@ -325,11 +336,12 @@ function controllaCodice(fileDaLeggere) {
   for (const file of fileDaLeggere) {
     const est = extname(file);
     const testo = readFileSync(join(RADICE, file), "utf8");
-    const righe = testo.split("\n");
+    const righe = senzaRiferimenti(testo).split("\n");
+    const originali = testo.split("\n");
     righe.forEach((riga, i) => {
       const { violate, eccezione } = regoleViolate(riga, i > 0 ? righe[i - 1] : "", est);
       if (eccezione) eccezioni++;
-      for (const r of violate) violazioni.push({ file, riga: i + 1, regola: r, testo: riga.trim() });
+      for (const r of violate) violazioni.push({ file, riga: i + 1, regola: r, testo: originali[i].trim() });
     });
     const sulTag = tagViolati(testo, est);
     eccezioni += sulTag.eccezioni;
@@ -574,6 +586,26 @@ function selfTest() {
       console.error(`  ✖ eccezione: «${testo}» ${atteso ? "doveva" : "non doveva"} essere segnalato`);
     }
   }
+  // Un numero di issue in un commento, su una riga o su più righe, non è un
+  // colore; un colore fatto di sole cifre, fuori dai commenti, sì.
+  const riferimenti = [
+    ["// vedi la issue #4008 della libreria", 0],
+    ["const x = 1 // errore #310 di React", 0],
+    ["{/* attende\n   la #4008\n   della libreria */}", 0],
+    ["/**\n * errore #310\n */", 0],
+    ['<div style={{ color: "#000" }} />', 1],
+    ['<div style={{ color: "#333333" }} /> // vedi #4008', 1],
+    ["// il grigio era #F4AC3D", 1],
+    ['<input accept="image/*" style={{ color: "#111" }} /> {/* prova */}', 1],
+    ['<a href="https://esempio.it" style={{ color: "#222" }}>x</a>', 1],
+  ];
+  for (const [testo, attese] of riferimenti) {
+    const trovate = senzaRiferimenti(testo).split("\n").filter((r) => regoleViolate(r, "", ".tsx").violate.some((v) => v.id === "esadecimale"));
+    if (trovate.length !== attese) {
+      falliti++;
+      console.error(`  ✖ esadecimale: «${testo.replace(/\n/g, "⏎")}» doveva dare ${attese} violazioni`);
+    }
+  }
   // Le regole sul tag intero: il tag su una riga e su più righe, la prop dentro
   // un oggetto sparso, un `NavLink`; e le forme che non devono scattare.
   const sulTag = [
@@ -648,7 +680,7 @@ function selfTest() {
     falliti++;
     console.error("  ✖ un diff vero doveva essere segnalato");
   }
-  const totale = casi.length + eccezioni.length + dopo.length + sulTag.length + sulCarattere.length + configurazioni.length + 2;
+  const totale = casi.length + eccezioni.length + dopo.length + riferimenti.length + sulTag.length + sulCarattere.length + configurazioni.length + 2;
   if (falliti) {
     console.error(`\n✖ self-test: ${falliti} casi su ${totale} sbagliati.\n`);
     process.exit(1);

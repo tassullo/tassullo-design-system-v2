@@ -174,7 +174,7 @@ export function FiltroIntervallo<TDato extends RowData>({
   return (
     <Popover open={aperto} onOpenChange={setAperto}>
       <PopoverTrigger
-        render={<Button type="button" variant="outline" size="sm" className={BORDO_FILTRO} />}
+        render={<Button type="button" variant="outline" className={BORDO_FILTRO} />}
       >
         {valoreFiltro ? (
           <span
@@ -262,7 +262,7 @@ export function FiltroIntervallo<TDato extends RowData>({
             if (Array.isArray(valore) && valore.length === 2) applica([valore[0], valore[1]])
           }}
         />
-        <Button type="button" variant="outline" size="sm" onClick={azzera} disabled={!valoreFiltro}>
+        <Button type="button" variant="outline" onClick={azzera} disabled={!valoreFiltro}>
           Cancella
         </Button>
       </PopoverContentFerma>

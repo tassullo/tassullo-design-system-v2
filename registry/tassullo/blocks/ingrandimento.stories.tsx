@@ -40,6 +40,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/reg
  * - `rapporto`: larghezza diviso altezza. Di serie si legge dal `viewBox`
  *   dell'SVG o dalla misura dell'immagine; serve solo a un `<svg>` senza
  *   `viewBox`.
+ * - `foglio`: `"tema"` di serie; `"chiaro"` tiene il foglio bianco anche in
+ *   modalità scura, per un disegno tecnico coi suoi colori fissi.
  * - `className`: le classi dell'anteprima in pagina, per esempio una
  *   larghezza massima.
  *
@@ -54,7 +56,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/reg
  * - Il disegno resta vettoriale: si ridisegna alla grandezza a cui lo si
  *   guarda, quindi i testi piccoli restano nitidi a ogni ingrandimento.
  * - L'SVG si colora coi colori del tema (`fill-foreground`,
- *   `stroke-muted-foreground`), così segue la modalità scura.
+ *   `stroke-muted-foreground`), così segue la modalità scura. Se i colori
+ *   sono fissi, pensati per la carta — i materiali di una sezione, le quote in
+ *   grigio — si mette `foglio="chiaro"`.
  * - Il disegno compare due volte, in pagina e nell'ingrandimento. Se usa degli
  *   `id` — le frecce delle quote come `marker`, un tratteggio come `pattern` —
  *   conviene generarli con `useId` dentro il componente del disegno: ogni
@@ -268,6 +272,92 @@ export const Telefono: Story = {
   globals: { viewport: { value: 'telefono', isRotated: false } },
   args: { titolo: 'Sezione A-A', descrizione: 'Solaio del primo piano', children: <SezioneSolaio /> },
   play: apriCol('[data-slot="ingrandimento-anteprima"]', 'dialog-content'),
+}
+
+/**
+ * Un disegno a colori fissi: il laterizio, il calcestruzzo e le quote in grigio
+ * sono pensati per la carta bianca. I colori sono in `rgb()` perché un disegno
+ * tecnico non segue il tema.
+ */
+function SezioneMuro() {
+  const quota = 'rgb(90 90 90)'
+  return (
+    <svg viewBox="0 0 400 220" role="img" aria-label="Sezione del muro">
+      <rect x="120" y="30" width="60" height="150" fill="rgb(226 190 160)" stroke="rgb(60 60 60)" />
+      <rect x="180" y="30" width="20" height="150" fill="rgb(240 230 205)" stroke="rgb(60 60 60)" />
+      <rect x="80" y="180" width="180" height="24" fill="rgb(205 205 205)" stroke="rgb(60 60 60)" />
+      <line x1="120" y1="18" x2="200" y2="18" stroke={quota} />
+      <text x="160" y="13" textAnchor="middle" fontSize="9" fill={quota}>
+        32 cm
+      </text>
+      <text x="215" y="80" fontSize="9" fill={quota}>
+        Intonaco, 2 cm
+      </text>
+      <text x="215" y="110" fontSize="9" fill={quota}>
+        Muratura in laterizio, 30 cm
+      </text>
+    </svg>
+  )
+}
+
+/**
+ * Con `foglio="chiaro"`: lo stesso disegno a colori fissi in modalità chiara e
+ * scura. Il foglio resta bianco e le quote si leggono; la lente, i comandi e
+ * l'intestazione seguono il tema.
+ */
+export const FoglioChiaro: Story = {
+  args: { titolo: 'Sezione del muro', foglio: 'chiaro', children: <SezioneMuro /> },
+  render: (args) => (
+    <div className="grid gap-4 sm:grid-cols-2">
+      <div className="light rounded-lg bg-background p-4 text-foreground">
+        <Ingrandimento {...args} titolo="Sezione del muro, in chiaro" />
+      </div>
+      <div className="dark rounded-lg bg-background p-4 text-foreground">
+        <Ingrandimento {...args} titolo="Sezione del muro, in scuro" />
+      </div>
+    </div>
+  ),
+}
+
+/** Lo stesso foglio chiaro, aperto a tutta finestra. */
+export const FoglioChiaroAperto: Story = {
+  name: 'Foglio chiaro, aperto',
+  args: { titolo: 'Sezione del muro', foglio: 'chiaro', className: 'max-w-xl', children: <SezioneMuro /> },
+  play: apriCol('[data-slot="ingrandimento-anteprima"]', 'dialog-content'),
+}
+
+// Scena di misura: dentro `.dark` il foglio ha il fondo della modalità chiara,
+// in pagina e a tutta finestra, e l'area intorno no.
+export const FoglioChiaroProva: Story = {
+  name: 'Foglio chiaro, prova',
+  tags: ['!dev', '!autodocs'],
+  args: { titolo: 'Sezione del muro', foglio: 'chiaro', className: 'max-w-xl', children: <SezioneMuro /> },
+  render: (args) => (
+    <>
+      <div className="light bg-background" data-prova="bianco" />
+      <Ingrandimento {...args} />
+    </>
+  ),
+  play: async ({ canvasElement }) => {
+    const radice = document.documentElement
+    const scura = radice.classList.contains('dark')
+    radice.classList.add('dark')
+    try {
+      const fondo = (el: Element) => getComputedStyle(el).backgroundColor
+      const bianco = fondo(canvasElement.querySelector('[data-prova="bianco"]')!)
+      const bottone = canvasElement.querySelector<HTMLElement>('[data-slot="ingrandimento-anteprima"]')!
+      await expect(fondo(bottone.querySelector('span')!)).toBe(bianco)
+      await userEvent.click(bottone)
+      const area = await within(document.body).findByRole('region', { name: 'Sezione del muro' })
+      await expect(fondo(area.querySelector('[data-slot="ingrandimento-foglio"]')!)).toBe(bianco)
+      await expect(fondo(area)).not.toBe(bianco)
+      await expect(
+        fondo(document.querySelector('[data-slot="ingrandimento-comandi"]')!),
+      ).not.toBe(bianco)
+    } finally {
+      if (!scura) radice.classList.remove('dark')
+    }
+  },
 }
 
 // ── Scena di misura ────────────────────────────────────────────────────
