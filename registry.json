@@ -130,7 +130,7 @@
           "type": "registry:lib"
         }
       ],
-      "docs": "  const requisiti = requisitiConsigliati(email)\n  const errori = erroriNuovaPassword(password, ripeti, requisiti)\n\nUna regola propria è `{ testo, prova }`; una che decide il server è\n`{ testo, stato }`, con stato da-fare, in-corso, fatto o fallito: per esempio il\nconfronto con le password violate. Le regole devono essere quelle del server,\nche resta l'autorità."
+      "docs": "  const requisiti = requisitiConsigliati(email)\n  const errori = erroriNuovaPassword(password, ripeti, requisiti)\n\nUna regola propria è `{ testo, prova }`; una che decide il server è\n`{ testo, stato }`, con stato da-fare, in-corso, fatto o fallito: per esempio il\nconfronto con le password violate. A una regola che vieta qualcosa si aggiunge\n`rifiuto`, la frase da mostrare quando manca solo quella. Le regole devono essere quelle del server,\nche resta l'autorità."
     },
     {
       "name": "supporto",

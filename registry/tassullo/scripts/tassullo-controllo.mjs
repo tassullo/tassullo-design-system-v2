@@ -8,7 +8,8 @@
  *   node scripts/tassullo-controllo.mjs --solo-stile senza rete: solo le regole sul codice
  *   node scripts/tassullo-controllo.mjs --self-test  prova che il controllo sa fallire
  *
- * Esce con codice 1 se trova anche una sola violazione. Va messo fra le
+ * Esce con codice 1 se trova anche una sola violazione, con codice 2 se il registry
+ * non risponde e il controllo non si è potuto fare. Va messo fra le
  * verifiche automatiche che l'app lancia a ogni push, accanto a `tsc` e alla build.
  */
 import { spawnSync } from "node:child_process";
@@ -260,6 +261,41 @@ function percorsiAttesi(indice, config) {
   return { attesi, cartelle };
 }
 
+// ── Quando il registry non risponde ────────────────────────────────────────
+// GitHub a volte rifiuta per qualche secondo («troppe richieste», o un guasto suo):
+// si riprova con attese crescenti. Se non basta il controllo si ferma e lo dice.
+// Andare avanti senza l'indice sarebbe peggio: i file installati non si
+// distinguono da quelli dell'app, e risultano decine di violazioni che non esistono.
+
+const ATTESE = [2, 5, 15, 30];
+const PASSEGGERO = /\b(?:429|50[0234])\b|too many requests|fetch failed|ETIMEDOUT|ECONNRESET|ECONNREFUSED|ENOTFOUND|EAI_AGAIN|socket hang up/i;
+const aspetta = (secondi) => new Promise((fatto) => setTimeout(fatto, secondi * 1000));
+
+class RegistryIrraggiungibile extends Error {}
+
+/** Ripete `prova` finché non riesce o non risponde un errore che non passa da solo. */
+async function conRipetizioni(prova, attendi = aspetta) {
+  for (let i = 0; ; i++) {
+    const { esito, errore } = await prova();
+    if (errore === undefined) return esito;
+    if (i === ATTESE.length || !PASSEGGERO.test(errore)) throw new RegistryIrraggiungibile(errore);
+    console.log(`  il registry non risponde: riprovo fra ${ATTESE[i]} secondi.`);
+    await attendi(ATTESE[i]);
+  }
+}
+
+function leggiIndice(url, { scarica = fetch, attendi } = {}) {
+  return conRipetizioni(async () => {
+    try {
+      const r = await scarica(url);
+      if (!r.ok) return { errore: `${url}: risposta ${r.status}` };
+      return { esito: await r.json() };
+    } catch (e) {
+      return { errore: `${url}: ${e.message}${e.cause?.code ? ` (${e.cause.code})` : ""}` };
+    }
+  }, attendi);
+}
+
 // ── La riga di comando di shadcn, per confrontare i file installati ────────
 
 function shadcn(argomenti) {
@@ -275,6 +311,15 @@ function shadcn(argomenti) {
   return { codice: r.status, testo: `${r.stdout ?? ""}${r.stderr ?? ""}`.replace(/\x1b\[[0-9;?]*[a-zA-Z]/g, "") };
 }
 
+/** Il motivo di un errore di shadcn, senza i consigli generici che gli mette intorno. */
+function motivoDiShadcn(testo) {
+  const righe = testo.split("\n").map((r) => r.trim()).filter(Boolean);
+  return (
+    righe.find((r) => /^(?:Failed to fetch|Request to) /.test(r)) ??
+    righe.filter((r) => !/^npx shadcn@|^You can also try/.test(r)).slice(-6).join("\n  ")
+  );
+}
+
 /** Le righe del diff che contano: non l'intestazione e non `"use client"`, che la CLI mette e toglie da sé. */
 function righeDiDiffCheContano(testo) {
   return testo
@@ -285,22 +330,20 @@ function righeDiDiffCheContano(testo) {
     .filter((r) => r.slice(1).trim() !== "" && r.slice(1).trim() !== '"use client"');
 }
 
-function controllaFileInstallati(installati) {
+async function controllaFileInstallati(installati) {
   const errori = [];
   if (installati.size === 0) return errori;
   const nomi = [...installati].map((n) => `@tassullo/${n}`);
-  const { codice, testo } = shadcn(["add", ...nomi, "--dry-run"]);
-  if (codice !== 0 || !/Files \(\d+\)/.test(testo)) {
-    errori.push(
-      "non riesco a confrontare i file installati con il registry (la riga di comando di shadcn ha " +
-        `risposto con un errore). Controlla la rete e l'indirizzo in \`components.json\`.\n${testo.trim().split("\n").slice(-6).join("\n")}`
-    );
-    return errori;
-  }
+  const confronta = (...altro) =>
+    conRipetizioni(() => {
+      const { codice, testo } = shadcn(["add", ...nomi, "--dry-run", ...altro]);
+      if (codice === 0 && (altro.length > 0 || /Files \(\d+\)/.test(testo))) return { esito: testo };
+      return { errore: `la riga di comando di shadcn ha risposto con un errore. ${motivoDiShadcn(testo)}` };
+    });
+  const testo = await confronta();
   const modificati = [...testo.matchAll(/~\s+(\S+)\s+overwrite/g)].map((m) => m[1]);
   for (const file of modificati) {
-    const diff = shadcn(["add", ...nomi, "--dry-run", "--diff", file]);
-    const righe = righeDiDiffCheContano(diff.testo);
+    const righe = righeDiDiffCheContano(await confronta("--diff", file));
     if (righe.length === 0) continue;
     errori.push(
       `${file}: è diverso da quello del design system alla versione scritta in \`components.json\`. ` +
@@ -426,33 +469,23 @@ async function controlla({ soloStile }) {
   let attesi = new Map();
   let cartelle = null;
   if (!soloStile && indirizzo) {
-    const url = indirizzo.replace("{name}", "registry");
-    let indice;
-    try {
-      const r = await fetch(url);
-      if (!r.ok) throw new Error(`${r.status}`);
-      indice = await r.json();
-    } catch (e) {
-      errori.push(`non riesco a leggere l'indice del registry (${url}): ${e.message}.`);
-    }
-    if (indice) {
-      ({ attesi, cartelle } = percorsiAttesi(indice, config));
-      const installati = new Set([...attesi].filter(([p]) => existsSync(join(RADICE, p))).map(([, n]) => n));
+    const indice = await leggiIndice(indirizzo.replace("{name}", "registry"));
+    ({ attesi, cartelle } = percorsiAttesi(indice, config));
+    const installati = new Set([...attesi].filter(([p]) => existsSync(join(RADICE, p))).map(([, n]) => n));
 
-      // Nelle cartelle del design system stanno solo i suoi file.
-      for (const cartella of [cartelle.ui, `${cartelle.components}/blocks`, `${cartelle.components}/pages`]) {
-        for (const file of elenca(cartella)) {
-          if (!attesi.has(file))
-            errori.push(
-              `${file}: in \`${cartella}/\` stanno solo i file del design system, e questo non viene dal registry ` +
-                "`@tassullo`. Un componente dell'app va in un'altra cartella; una primitiva o un blocco che manca " +
-                "si propone al design system. Anche un componente installato da shadcn senza `@tassullo/` finisce qui."
-            );
-        }
+    // Nelle cartelle del design system stanno solo i suoi file.
+    for (const cartella of [cartelle.ui, `${cartelle.components}/blocks`, `${cartelle.components}/pages`]) {
+      for (const file of elenca(cartella)) {
+        if (!attesi.has(file))
+          errori.push(
+            `${file}: in \`${cartella}/\` stanno solo i file del design system, e questo non viene dal registry ` +
+              "`@tassullo`. Un componente dell'app va in un'altra cartella; una primitiva o un blocco che manca " +
+              "si propone al design system. Anche un componente installato da shadcn senza `@tassullo/` finisce qui."
+          );
       }
-      errori.push(...controllaFileInstallati(installati));
-      console.log(`  ${installati.size} item del design system installati, confrontati col registry.`);
     }
+    errori.push(...(await controllaFileInstallati(installati)));
+    console.log(`  ${installati.size} item del design system installati, confrontati col registry.`);
   }
 
   // Le regole di stile, sui file scritti dall'app.
@@ -512,7 +545,7 @@ function raggruppa(violazioni) {
 
 // ── La prova che il controllo sa fallire ───────────────────────────────────
 
-function selfTest() {
+async function selfTest() {
   const casi = [
     ["valore-arbitrario", '<div className="h-[37px]" />', true],
     ["valore-arbitrario", 'className="bg-[#F4AC3D] p-2"', true],
@@ -680,7 +713,44 @@ function selfTest() {
     falliti++;
     console.error("  ✖ un diff vero doveva essere segnalato");
   }
-  const totale = casi.length + eccezioni.length + dopo.length + riferimenti.length + sulTag.length + sulCarattere.length + configurazioni.length + 2;
+  const diShadcn = "Something went wrong.\n\nMessage:\nFailed to fetch from registry (429): https://esempio.it/button.json\n\nSuggestion:\nThere was a client error.\n\nnpx shadcn@4 add x";
+  if (!PASSEGGERO.test(motivoDiShadcn(diShadcn))) {
+    falliti++;
+    console.error("  ✖ un 429 riferito da shadcn doveva risultare passeggero");
+  }
+  // Le risposte del registry in ordine, e quante richieste devono bastare. `null` è la rete che cade.
+  const risposte = [
+    [[200], 1, true],
+    [[429, 503, 200], 3, true],
+    [[null, 200], 2, true],
+    [[404, 200], 1, false],
+    [[429, 429, 429, 429, 429, 200], 5, false],
+  ];
+  const log = console.log;
+  for (const [stati, richieste, riesce] of risposte) {
+    let fatte = 0;
+    let riuscita = true;
+    console.log = () => {};
+    try {
+      await leggiIndice("https://esempio.it/registry.json", {
+        scarica: async () => {
+          const stato = stati[fatte++];
+          if (stato === null) throw new TypeError("fetch failed");
+          return { ok: stato === 200, status: stato, json: async () => ({ items: [] }) };
+        },
+        attendi: async () => {},
+      });
+    } catch (e) {
+      riuscita = !(e instanceof RegistryIrraggiungibile);
+    }
+    console.log = log;
+    if (fatte !== richieste || riuscita !== riesce) {
+      falliti++;
+      console.error(`  ✖ registry che risponde ${stati.join(", ")}: ${fatte} richieste, ${riuscita ? "riuscito" : "fallito"}`);
+    }
+  }
+  const totale =
+    casi.length + eccezioni.length + dopo.length + riferimenti.length + sulTag.length + sulCarattere.length + configurazioni.length + risposte.length + 3;
   if (falliti) {
     console.error(`\n✖ self-test: ${falliti} casi su ${totale} sbagliati.\n`);
     process.exit(1);
@@ -689,5 +759,17 @@ function selfTest() {
 }
 
 const argomenti = new Set(process.argv.slice(2));
-if (argomenti.has("--self-test")) selfTest();
-else await controlla({ soloStile: argomenti.has("--solo-stile") });
+if (argomenti.has("--self-test")) await selfTest();
+else {
+  try {
+    await controlla({ soloStile: argomenti.has("--solo-stile") });
+  } catch (e) {
+    if (!(e instanceof RegistryIrraggiungibile)) throw e;
+    console.error(
+      `\n✖ Il controllo non si è potuto fare: il registry non risponde. Non vuol dire che l'app abbia violazioni.\n` +
+        `  ${e.message}\n\n  Se è un guasto passeggero si rilancia fra qualche minuto; se si ripete, si guarda l'indirizzo ` +
+        "`@tassullo` in `components.json`.\n"
+    );
+    process.exitCode = 2;
+  }
+}

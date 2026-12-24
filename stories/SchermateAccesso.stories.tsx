@@ -243,6 +243,7 @@ function useRequisiti(password: string, email = ''): RequisitoPassword[] {
     ...requisitiConsigliati(email),
     {
       testo: 'Non è fra le password più usate',
+      rifiuto: 'Questa password è fra le più usate: scegline un’altra.',
       stato: (
         { vuota: 'da-fare', 'in-corso': 'in-corso', 'non-trovata': 'fatto', trovata: 'fallito' } as const
       )[esito],
