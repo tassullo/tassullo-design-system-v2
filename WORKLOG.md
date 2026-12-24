@@ -16228,3 +16228,16 @@ Proposta arrivata dalle app. Francesco ha scelto su due confronti resi: bottone 
 - Proposte ancora aperte: #157 (lotto 4) e #70 (rinviata).
 
 **Pubblicata.** PR `tassullo/tassullo-design-system-v2#294` unita con la CI verde; etichetta `v2.0.56` su `f23c391`. Verificata da fuori: indice 200, i sette item identici a quelli del repo, `shadcn view` risolve, `tassullo-pagina-login` non c'è più. Istruzioni di adozione scritte sulla #291.
+
+## 2026-12-24 — `tassullo-controllo` se GitHub non risponde, e la frase della password
+
+Due difetti usciti adottando la `v2.0.56`; Francesco ha chiesto di correggerli.
+
+- **`tassullo-controllo`**: la CI di Officina è diventata rossa per un 429 sull'indice, con 70 violazioni finte. Ora riprova quattro volte, per l'indice e per la riga di comando di shadcn; se non basta si ferma con codice 2 e lo dice. Un errore di shadcn sulle differenze di un file non passa più per «identico». Ragionamento in `docs/DECISIONI.md` §122.
+- **`requisiti-password`**: campo facoltativo `rifiuto`, la frase da mostrare quando manca solo quella regola. Lo usa `senzaEmail`: «La password contiene una parte del tuo indirizzo email: toglila.»
+
+**Test.** Autotest del controllo: 82 casi, sei nuovi. Su una copia di Officina, con un registry locale che rifiuta: sempre (codice 2 dopo 52 s), le prime due volte (passa), un solo file chiesto da shadcn (passa), mai (passa). Prove di `Regole` con la frase nuova; statici verdi.
+
+#### Aperti
+
+- `--solo-stile` non legge l'indice, quindi segnala anche i file installati. Non è usato in nessuna CI.

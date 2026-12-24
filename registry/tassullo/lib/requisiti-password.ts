@@ -12,10 +12,16 @@
 /** `da-fare` non è un errore: è ciò che manca ancora mentre si scrive. */
 export type StatoRequisito = "da-fare" | "in-corso" | "fatto" | "fallito"
 
-/** Una regola: o una prova sulla password, o uno stato deciso fuori (una risposta del server). */
-export type RequisitoPassword =
-  | { testo: string; prova: (password: string) => boolean; stato?: never }
-  | { testo: string; stato: StatoRequisito; prova?: never }
+/**
+ * Una regola: o una prova sulla password, o uno stato deciso fuori (una
+ * risposta del server). `rifiuto` è la frase all'invio quando manca solo
+ * questa; serve alle regole che vietano qualcosa, che dopo «Manca una cosa»
+ * non si leggono bene.
+ */
+export type RequisitoPassword = { testo: string; rifiuto?: string } & (
+  | { prova: (password: string) => boolean; stato?: never }
+  | { stato: StatoRequisito; prova?: never }
+)
 
 export function lunghezzaMinima(caratteri: number): RequisitoPassword {
   return { testo: `Almeno ${caratteri} caratteri`, prova: (p) => p.length >= caratteri }
@@ -54,6 +60,7 @@ export function senzaEmail(email: string): RequisitoPassword {
     .filter((pezzo) => pezzo.length >= 4)
   return {
     testo: "Non contiene il tuo indirizzo email",
+    rifiuto: "La password contiene una parte del tuo indirizzo email: toglila.",
     prova: (p) => !pezzi.some((pezzo) => p.toLowerCase().includes(pezzo)),
   }
 }
@@ -89,12 +96,13 @@ export function erroriNuovaPassword(
   requisiti: RequisitoPassword[],
 ): { errorePassword?: string; erroreRipeti?: string } {
   const errori: { errorePassword?: string; erroreRipeti?: string } = {}
-  const stati = requisiti.map((r) => ({ testo: r.testo, stato: statoRequisito(r, password) }))
+  const stati = requisiti.map((r) => ({ ...r, stato: statoRequisito(r, password) }))
   const mancanti = stati.filter((r) => r.stato === "da-fare" || r.stato === "fallito")
   if (!password) errori.errorePassword = "Scegli una password."
   else if (mancanti.length === 1) {
     const [primo, ...resto] = mancanti[0].testo
-    errori.errorePassword = `Manca una cosa: ${primo.toLowerCase()}${resto.join("")}.`
+    errori.errorePassword =
+      mancanti[0].rifiuto ?? `Manca una cosa: ${primo.toLowerCase()}${resto.join("")}.`
   } else if (mancanti.length > 1)
     errori.errorePassword = `Mancano ${mancanti.length} requisiti: li trovi segnati qui sopra.`
   else if (stati.some((r) => r.stato === "in-corso"))

@@ -329,7 +329,9 @@ Esce con errore alla prima violazione e dice perché. Una riga che deve fare
 eccezione porta un commento `tassullo-controllo: <il motivo>`. Un numero di issue
 o di errore in un commento (`#4008`) non conta come colore. Vuole la rete
 per leggere il registry; `--solo-stile` fa solo le regole sul codice, senza
-rete. In un'app appena creata, alla fine del setup, deve passare pulito.
+rete. Se il registry non risponde riprova per circa un minuto, poi si ferma con
+codice 2 e lo dice: non è una violazione dell'app, si rilancia. In un'app appena
+creata, alla fine del setup, deve passare pulito.
 
 ### 12. Il lint dell'app sui file del design system (a mano)
 

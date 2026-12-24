@@ -4751,3 +4751,13 @@ Ogni causa è stata cercata nel codice prima di correggere; le cinque prove nuov
 **`messaggioErroreMicrosoft`** (item `errori-accesso`) legge nome, codice e messaggio, perché alcune versioni di MSAL mettono nel messaggio il solo indirizzo della documentazione. La rete si prova prima della configurazione.
 
 **A 320px in touch** «Accedi con account aziendale» usciva dal bottone: ora va a capo. Succede anche nelle tre app, finché non adottano il blocco.
+
+## 122. `tassullo-controllo`: se il registry non risponde riprova, poi si ferma (Francesco, 2026-12-24)
+
+Due volte in un giorno la CI di Officina è diventata rossa perché GitHub non dava l'indice del registry (una volta 503, una 429, «troppe richieste»). Il controllo andava avanti senza indice: i file installati non si distinguevano più da quelli dell'app e stampava 70 violazioni che non esistevano.
+
+**Ora riprova quattro volte**, dopo 2, 5, 15 e 30 secondi, sugli errori che passano da soli (429, 500, 502, 503, 504, rete caduta). Un 404 no: è un indirizzo sbagliato, e aspettare non serve. Lo stesso vale per la riga di comando di shadcn, che legge il registry per conto suo.
+
+**Se non basta si ferma, senza guardare il resto**, con codice 2 e un messaggio che dice che il controllo non si è potuto fare. La CI resta rossa: un controllo non fatto non è un controllo passato.
+
+**Chiuso anche un buco opposto**: se falliva la richiesta delle differenze di un file, il file risultava uguale all'originale. Ora è un errore.

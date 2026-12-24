@@ -46,7 +46,8 @@ import { FieldGroup } from '@/registry/tassullo/ui/field'
  * `lunghezzaMinima(n)`, `MAIUSCOLE_E_MINUSCOLE`, `ALMENO_UN_NUMERO`,
  * `ALMENO_UN_SIMBOLO` e `senzaEmail(email)`, e se ne aggiungono con
  * `{ testo, prova }`. Per una risposta che arriva dal server si passa
- * `{ testo, stato }`. `robustezza={false}` toglie la barra; `etichetta` cambia
+ * `{ testo, stato }`. A una regola che vieta qualcosa si aggiunge `rifiuto`, la
+ * frase da mostrare all'invio quando manca solo quella. `robustezza={false}` toglie la barra; `etichetta` cambia
  * il nome del primo campo.
  *
  * **Regole d'uso.**
@@ -140,7 +141,11 @@ export const DalServer: Story = {
   args: {
     requisiti: [
       lunghezzaMinima(8),
-      { testo: 'Non è fra le password più usate', stato: 'fallito' },
+      {
+        testo: 'Non è fra le password più usate',
+        rifiuto: 'Questa password è fra le più usate: scegline un’altra.',
+        stato: 'fallito',
+      },
     ],
     password: 'benvenuto',
     ripeti: 'benvenuto',
@@ -204,6 +209,11 @@ export const RegoleProva: Story = {
       'Manca una cosa: almeno 12 caratteri.'
     )
     expect(erroriNuovaPassword('Xk9#mQ2$vL7w', 'Xk9#mQ2$vL7w', dodici)).toEqual({})
+    // Un divieto ha la sua frase: dopo «Manca una cosa» si leggerebbe male.
+    const consigliati = requisitiConsigliati('mario.rossi@esempio.it')
+    expect(erroriNuovaPassword('Mario-ponte-neve-7', 'Mario-ponte-neve-7', consigliati)).toEqual({
+      errorePassword: 'La password contiene una parte del tuo indirizzo email: toglila.',
+    })
     // Un pezzo corto del nome non conta, uno da quattro lettere sì.
     const nome = (email: string, p: string) => erroriNuovaPassword(p, p, [senzaEmail(email)])
     expect(nome('mario.rossi@esempio.it', 'viva MARIO 2026')).not.toEqual({})
