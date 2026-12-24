@@ -16142,3 +16142,18 @@ Ragionamento in `docs/DECISIONI.md` §118. Scritta in un worktree a parte mentre
 #### Aperti
 
 - Unire il lotto 3 e pubblicare la versione nuova, poi una sessione per ogni app.
+
+## 2026-12-24 — v2.0.53 pubblicata
+
+Il lotto 3 (#249 e #262), unito e pubblicato col via di Francesco.
+
+- PR 285, 286 e 287 unite a `main`, ognuna con la CI verde.
+- Etichetta annotata `v2.0.53` su `0e761e5`, push della sola etichetta.
+- Verifica da fuori: `registry.json` risponde 200; uscita protetta, filo, `supporto` e le due pagine identici ai sorgenti dell'etichetta; `tassullo-pagina-supporto-admin` risponde 404, come previsto; `shadcn view …#v2.0.53` risolve per uscita protetta e filo.
+- Commento di adozione su #249 e #262. Da sapere per chi aggiorna: `Risposta.autore` può mancare.
+- **CI bloccata due volte** su `npx playwright install --with-deps webkit`, ferma oltre dieci minuti prima di arrivare ai gate (285 e 287). Fermate e rilanciate, sono passate. Se il passo supera gli otto minuti conviene rilanciare subito.
+
+#### Aperti
+
+- Anagrafe, Studio e Officina: adozione della `v2.0.53`, una sessione per app. Officina parte dal ramo della migrazione, che è alla `v2.0.51`.
+- Lotto 4: #157. Rinviata: #70.
