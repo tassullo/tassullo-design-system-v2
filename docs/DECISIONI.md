@@ -4661,3 +4661,15 @@ Ogni causa è stata cercata nel codice prima di correggere; le cinque prove nuov
 **La forma.** Fra un'icona accanto al nome (A) e una riga «Esci» sopra il nome (B), scelta la B: la parola si legge, il bersaglio è largo quanto la colonna e non sta attaccato al bottone del menu, dove coi guanti si sbaglia. A colonna chiusa è un'icona sopra le iniziali, col nome al passaggio del mouse; sul telefono sta nel pannello laterale, che si chiude col clic.
 
 **L'API.** Una prop facoltativa, `onEsci: () => void`. Non un `render` per un collegamento: uscire è un'azione, e un'app che esce con un indirizzo ci naviga dentro la funzione. Nessuna conferma: la chiede l'app, se la vuole. Chi la passa toglie «Esci» da `azioniUtente`. Senza, il guscio resta com'era.
+
+## 115. `tassullo-app-shell`: la barra di navigazione in basso, sul telefono (#140, Francesco, 2026-12-24)
+
+**Perché.** In reparto, col telefono in una mano, ogni cambio di sezione costava due tocchi, il primo in alto a sinistra. In shadcn e ReUI una barra così non c'è (cercato con la CLI: «bottom nav», «tab bar», «dock»); `tabs` cambia un pannello e non la pagina. **Francesco ha confermato il pezzo nuovo**, nella variante A.
+
+**La forma.** Fra chiara e scura secondo la modalità (A), sempre scura come la colonna (B) e con l'azione principale rialzata (C), scelta la A: sul telefono la colonna è chiusa e la coerenza con lei non si vede, mentre la barra sta sempre accanto a fascia e pagina, che seguono la modalità. Una sfumatura verso l'alto la stacca dalla pagina. La voce attiva ha il testo pieno e una riga arancio in cima.
+
+**Dove sta.** Dentro il guscio e non in un file a parte: le voci sono quelle di `sezioni`, segnate con `inBarra` (`true` o `"principale"`), senza un secondo elenco da tenere pari. La soglia è quella del guscio. Al massimo cinque voci. La colonna resta raggiungibile dal grilletto: niente voce «Altro».
+
+**`sticky` e non `fixed`.** Occupa il suo posto in fondo all'area della pagina, quindi il contenuto non le finisce sotto, nei due modi `scorre` e `riempie`. Scrive la propria altezza in `--barra-navigazione-alta` sulla radice: la usano `tassullo-barra-salva` (ci si appoggia sopra), i toast in basso, la colonna laterale e l'elenco di `tassullo-elenco-dettaglio`. Senza barra la variabile non c'è e vale zero.
+
+**Limiti.** A 320px con cinque voci «Scansiona» in touch si tronca. L'area sicura degli iPhone vale solo se l'app dichiara `viewport-fit=cover`; non è stata provata su un iPhone vero.

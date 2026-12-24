@@ -16064,3 +16064,21 @@ Francesco ha scelto la «Variante B» fra due, guardate nel guscio vero a colonn
 #### Aperti
 
 - Lotto 2: #140 (blocco nuovo, vuole la conferma di Francesco).
+
+## 2026-12-24 — Lotto 2, #140: la barra di navigazione in basso
+
+Francesco ha confermato il pezzo nuovo e scelto la «variante A» fra tre, guardate in chiaro e in scuro. Ragionamento in `docs/DECISIONI.md` §115. Con questa il lotto 2 è scritto per intero.
+
+- `blocks/app-shell.tsx`: `inBarra` in `VoceNav`, componenti `VoceInBarra`, `BarraInBasso`, `NavigazioneInBasso`; la colonna laterale sul telefono finisce sopra la barra.
+- `blocks/barra-salva.tsx`: si appoggia sopra la barra, e i toast contano tutte e due. `blocks/elenco-dettaglio.tsx`: l'altezza ferma toglie la barra.
+- Scena «Barra in basso» e quattro prove: telefono in touch, con la barra di salvataggio, senza voci segnate, alla scrivania.
+
+**Test.** `check:statici` e build verdi; `test:a11y` 752 scene, 0 violazioni nelle quattro passate; `test:webkit` 56 su 56. In WebKit, a 375px: barra ferma in fondo prima e dopo lo scorrimento, ultima riga 24px sopra. Nessuno sbordo a 375 e a 320px. **Non provata su un iPhone vero** (area sicura).
+
+**Problema.** Dentro un `waitFor` non si tocca il documento: si rilancia a ogni modifica, e una misura che aggiunge e toglie un elemento lo fa girare senza fine — il browser resta bloccato e vitest non finisce, senza errore. L'elemento si crea prima, fuori dall'attesa.
+
+**Nota per le app.** Da reinstallare `tassullo-app-shell`, `tassullo-barra-salva`, `tassullo-elenco-dettaglio`. Non rompe: senza `inBarra` non cambia niente. Officina può aprire la migrazione.
+
+#### Aperti
+
+- Unire le PR del lotto 2 col via di Francesco, poi la versione nuova.
