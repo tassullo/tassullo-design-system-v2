@@ -16226,3 +16226,5 @@ Proposta arrivata dalle app. Francesco ha scelto su due confronti resi: bottone 
 
 - Versione nuova, poi l'adozione in Anagrafe, Studio e Officina. In Studio il server deve applicare le stesse regole della password: oggi controlla la sola lunghezza, 10.
 - Proposte ancora aperte: #157 (lotto 4) e #70 (rinviata).
+
+**Pubblicata.** PR `tassullo/tassullo-design-system-v2#294` unita con la CI verde; etichetta `v2.0.56` su `f23c391`. Verificata da fuori: indice 200, i sette item identici a quelli del repo, `shadcn view` risolve, `tassullo-pagina-login` non c'è più. Istruzioni di adozione scritte sulla #291.
